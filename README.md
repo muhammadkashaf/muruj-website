@@ -1,11 +1,5 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Trip Designer
-
-The wizard, hotel directory, itinerary, estimates and enquiries use the standalone Muruj Trip Designer API in the sibling project `../muruj-trip-designer-api`. Start that project with `npm.cmd ci` and `npm.cmd run dev`, then start Next.js in this project. The development proxy defaults to `http://127.0.0.1:4010`.
-
-For production, set the server-only `TRIP_API_BASE_URL` to the AWS stack's `ApiBase` output and configure the public Turnstile site key for enquiries. Trip Designer images are served by the website from `public/images`, with their mapping in `config/trip-images.ts`. The backend project contains the deployment instructions and pricing inputs checklist.
-
 ## Getting Started
 
 First, run the development server:

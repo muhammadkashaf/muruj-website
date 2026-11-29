@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ScrollButton from "@/components/landing/ui/ScrollButton";
 import SectionHeading from "@/components/landing/ui/SectionHeading";
 import { Container, Icon, type IconName } from "@/components/landing/ui/landingUi";
 
@@ -27,7 +27,7 @@ export default function AiPlannerSection() {
           light
           eyebrow="AI itinerary builder"
           title="Build Your Skardu Itinerary With AI"
-          description="Choose your dates, group and travel style. Build a draft Skardu itinerary, then refine the details with the Muruj team."
+          description="Tell Muruj your travel style, budget, group type, and interests. The app creates a practical day-by-day Skardu itinerary in seconds."
         />
 
         <div className="mx-auto mt-12 grid max-w-[1248px] grid-cols-1 items-stretch gap-7 sm:mt-14 xl:grid-cols-[464px_304px_480px] xl:gap-0">
@@ -122,13 +122,13 @@ export default function AiPlannerSection() {
               ))}
             </ol>
 
-            <Link
-              href="/trip-designer"
+            <ScrollButton
+              sectionId="download"
               className="group mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-forest px-6 py-3.5 text-sm font-bold text-white shadow-[0_16px_34px_var(--alpha-forest-30)] transition duration-300 hover:-translate-y-0.5 hover:bg-forest-hover hover:shadow-[0_20px_40px_var(--alpha-forest-34)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
             >
-              Plan My Trip
+              Build My Trip in the App
               <Icon name="arrow" className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
+            </ScrollButton>
           </div>
         </div>
       </Container>

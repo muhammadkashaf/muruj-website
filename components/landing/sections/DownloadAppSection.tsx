@@ -1,7 +1,7 @@
 import { buttonPrimary, Container, Icon, type IconName, PhonePreview } from "@/components/landing/ui/landingUi";
 
 const planTripHref =
-  "https://wa.me/923199272112?text=Hi%20Muruj!%20I%27d%20like%20to%20plan%20my%20trip%20to%20Skardu.%20Can%20you%20help%20me%20with%20dates%2C%20group%20size%20and%20budget%3F";
+  "https://wa.me/923162996154?text=Hi%20Muruj!%20I%27d%20like%20to%20plan%20my%20trip%20to%20Skardu.%20Can%20you%20help%20me%20with%20dates%2C%20group%20size%20and%20budget%3F";
 
 function StoreBadge({ store }: { store: "App Store" | "Google Play" }) {
   return (
