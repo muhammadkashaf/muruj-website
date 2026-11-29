@@ -1,0 +1,799 @@
+"use client";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { destinationPhoto, placePhotos } from "@/config/trip-images";
+import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock3,
+  Copy,
+  MapPin,
+  Printer,
+  Send,
+  BedDouble,
+} from "lucide-react";
+import { getQuote, type Quote } from "@/lib/trip-designer/api";
+import { displayDate, type Trip } from "@/lib/trip-designer/schema";
+import { decodeTrip, encodeTrip, planPath } from "@/lib/trip-designer/state";
+import { track } from "@/lib/trip-designer/analytics";
+import { whatsappUrl } from "@/lib/trip-designer/whatsapp";
+import { useMessages } from "./Messages";
+import { Photo, Sheet, pkr } from "./Primitives";
+import { HotelPhoto } from "./HotelPhoto";
+import { RequestSheet } from "./RequestSheet";
+import { PackageInclusions, TripBookingDetails } from "./TripBookingDetails";
+import { addNights, suggestedRooms } from "@/lib/trip-designer/flow";
+import { Counter } from "./Primitives";
+export default function Plan() {
+  const params = useSearchParams();
+  const { m } = useMessages();
+  const [trip, setTrip] = useState<Trip | null>(null);
+  const [ready, setReady] = useState(false);
+  const [openDays, setOpenDays] = useState<number[]>([1]);
+  const [selection, setSelection] = useState<{
+    day: number;
+    type: "hotel" | "room";
+  } | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    setTrip(decodeTrip(params.get("trip")));
+    setReady(true);
+    setOrigin(window.location.origin);
+  }, [params]);
+  const [response, setResponse] = useState<{ trip: Trip; quote: Quote } | null>(
+    null,
+  );
+  const [quoteError, setQuoteError] = useState<{
+    trip: Trip;
+    message: string;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!trip) return;
+    const controller = new AbortController();
+    getQuote(trip, controller.signal)
+      .then((quote) => {
+        if (!controller.signal.aborted) setResponse({ trip, quote });
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted)
+          setQuoteError({ trip, message: failure.message });
+      });
+    return () => controller.abort();
+  }, [trip, retry]);
+  const result = response?.trip === trip ? response?.quote : undefined;
+  function update(next: Trip) {
+    setTrip(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("trip", JSON.stringify(next));
+    window.history.replaceState(null, "", url);
+  }
+  if (!ready || (trip && !result && quoteError?.trip !== trip))
+    return (
+      <main className="td-wrap td-loading">
+        <div className="td-skeleton" />
+      </main>
+    );
+  if (!trip || !result)
+    return (
+      <main className="td-wrap td-invalid">
+        <h1>{m.name}</h1>
+        <p role="alert" className="td-error">
+          {quoteError?.message ?? m.errors.invalid}
+        </p>
+        {trip && (
+          <button
+            className="td-secondary"
+            onClick={() => {
+              setQuoteError(null);
+              setRetry((n) => n + 1);
+            }}
+          >
+            {m.catalog.retry}
+          </button>
+        )}
+        <Link className="td-primary" href="/trip-designer">
+          {m.startFresh}
+        </Link>
+      </main>
+    );
+  const link = origin + planPath(trip);
+  const {
+    plan,
+    estimate,
+    destination,
+    hotels,
+    addOns,
+    vehicles,
+    nightRates,
+    selectionNotes,
+  } = result;
+  const selectedVehicle = vehicles.find(
+    (v) => v.id === result.selectedVehicleId,
+  );
+  const shareUrl = whatsappUrl(`${m.whatsappMessage.shared}\n${link}`);
+  const selectedDay = selection
+    ? plan.hotelSelections.find((s) => s.day === selection.day)
+    : null;
+  const selectedHotel = hotels.find((h) => h.id === selectedDay?.hotelId);
+  const selectionLocation = selection
+    ? plan.days[selection.day - 1]?.overnight
+    : undefined;
+  const guideEstimate = result.guideEstimate;
+  const displayedEstimate = guideEstimate ?? estimate;
+  const accommodationOnly =
+    displayedEstimate.totalPkr === null && estimate.accommodationPkr !== null;
+  const reservable = estimate.totalPkr !== null;
+  const bookingLabel = reservable
+    ? m.catalog.reserve
+    : m.catalog.checkAvailability;
+  const allOpen = openDays.length === plan.days.length;
+  const changeSelection = (hotelId: string, roomTypeId: string) => {
+    if (!selection) return;
+    update({
+      ...trip,
+      hotelSelections: [
+        ...plan.hotelSelections.filter((s) => s.day !== selection.day),
+        { day: selection.day, hotelId, roomTypeId },
+      ],
+    });
+    track("hotel_changed", { day: selection.day, hotelId });
+    setSelection(null);
+  };
+  const priceText = accommodationOnly
+    ? pkr(estimate.accommodationPkr!)
+    : displayedEstimate.totalPkr === null
+      ? m.catalog.estimateUnavailable
+      : pkr(displayedEstimate.totalPkr);
+  return (
+    <main className="td-wrap td-plan">
+      <div className="td-plan-cover">
+        <Photo
+          src={destinationPhoto(destination.id)}
+          alt={m.flow.destinations[destination.id].title}
+          sizes="(max-width: 800px) 100vw, 1200px"
+          priority
+        />
+        <div className="td-plan-cover-content">
+          <div className="td-plan-heading">
+            <div>
+              <span className="td-eyebrow">
+                <Check size={15} />
+                {m.draft}
+              </span>
+              <h1>
+                {plan.days.length} {m.inSkardu}
+              </h1>
+              <p>{m.planIntro}</p>
+            </div>
+            <Link
+              className="td-secondary"
+              href={`/trip-designer?trip=${encodeTrip(trip)}`}
+            >
+              {m.editTrip}
+            </Link>
+          </div>
+          <div className="td-plan-chips">
+            <span>
+              <MapPin size={15} />
+              {trip.departureCity} · {m.flow.destinations[destination.id].title}
+            </span>
+            <span>
+              <CalendarDays size={15} />
+              {displayDate(trip.dates.start)} – {displayDate(trip.dates.end)}
+              {trip.dates.flexible && ` · ${m.flexible}`}
+            </span>
+            <span>
+              {plan.nights} {m.nights}
+            </span>
+            <span>{m.levels[trip.hotelLevel].title}</span>
+            <span>
+              {m.groupTypes[trip.groupType]} ·{" "}
+              {trip.group.adults + trip.group.children.length}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="td-plan-party">
+        <span>{m.flow.destinations[destination.id].title}</span>
+        <span>
+          {trip.group.adults} {m.adults.toLowerCase()} ·{" "}
+          {trip.group.children.length}{" "}
+          {trip.group.children.length === 1
+            ? m.flow.childOne
+            : m.children.toLowerCase()}
+        </span>
+        <span>
+          {trip.rooms} {trip.rooms === 1 ? m.roomOne : m.rooms.toLowerCase()}
+        </span>
+        <Link
+          className="td-text-button"
+          href={`/trip-designer?trip=${encodeTrip(trip)}&step=5`}
+        >
+          {m.flow.editPreferences}
+        </Link>
+      </div>
+      {/* */}
+      {selectionNotes.length > 0 && (
+        <p className="td-small" role="status">
+          {m.catalog.selectionUpdated}
+        </p>
+      )}
+      {plan.closest && (
+        <div className="td-closest">
+          <p>{m.closest}</p>
+          <a
+            href={whatsappUrl(`${m.tailor}\n${link}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("whatsapp_click", { source: "tailor" })}
+          >
+            {m.tailor}
+          </a>
+        </div>
+      )}
+      <div className="td-plan-grid">
+        <div>
+          <div className="td-timeline-header">
+            <h2>{m.itinerary}</h2>
+            <button
+              className="td-text-button"
+              onClick={() =>
+                setOpenDays(allOpen ? [] : plan.days.map((_, i) => i + 1))
+              }
+            >
+              {allOpen ? m.collapseAll : m.expandAll}
+            </button>
+          </div>
+          <nav className="td-day-nav" aria-label={m.itinerary}>
+            {plan.days.map((_, i) => (
+              <a
+                href={`#day-${i + 1}`}
+                key={i}
+                onClick={() =>
+                  setOpenDays((open) =>
+                    open.includes(i + 1) ? open : [...open, i + 1],
+                  )
+                }
+              >
+                {m.day} {i + 1}
+              </a>
+            ))}
+          </nav>
+          <div className="td-timeline">
+            {plan.days.map((day, i) => {
+              const number = i + 1,
+                open = openDays.includes(number);
+              const sel = plan.hotelSelections.find((s) => s.day === number);
+              const hotel = hotels.find((h) => h.id === sel?.hotelId);
+              const room = hotel?.roomTypes.find(
+                (r) => r.id === sel?.roomTypeId,
+              );
+              const hotelOptions = hotels.filter(
+                (h) => h.location === day.overnight && h.roomTypes.length,
+              );
+              const nightRate =
+                hotel && room
+                  ? (nightRates[number]?.[hotel.id]?.[room.id] ?? null)
+                  : null;
+              return (
+                <article
+                  key={i}
+                  className={`td-day-card ${open ? "td-day-open" : ""}`}
+                  id={`day-${number}`}
+                >
+                  <h3>
+                    <button
+                      className="td-day-toggle"
+                      aria-expanded={open}
+                      aria-controls={`day-content-${number}`}
+                      onClick={() =>
+                        setOpenDays((values) =>
+                          values.includes(number)
+                            ? values.filter((n) => n !== number)
+                            : [...values, number],
+                        )
+                      }
+                    >
+                      <span className="td-day-number">
+                        {String(number).padStart(2, "0")}
+                      </span>
+                      <span>
+                        <small>
+                          {m.day} {number}
+                          {" · "}
+                          {displayDate(addNights(trip.dates.start, i))}
+                        </small>
+                        {m.dayTitles[day.title]}
+                      </span>
+                      <ChevronDown size={18} />
+                    </button>
+                  </h3>
+                  <div
+                    id={`day-content-${number}`}
+                    className="td-day-collapse"
+                    inert={!open}
+                  >
+                    <div>
+                      <div className="td-day-content">
+                        <div className="td-day-meta">
+                          <span>
+                            <Clock3 size={15} />
+                            {m.drive}: {day.driveHours}{" "}
+                            {day.driveHours === 1 ? m.flow.hourOne : m.hours}
+                          </span>
+                          {i < plan.nights && (
+                            <span>
+                              <BedDouble size={15} />
+                              {m.overnight}: {m.places[day.overnight]}
+                            </span>
+                          )}
+                        </div>
+                        {day.highlights.map((h) => (
+                          <p className="td-day-description" key={h}>
+                            {m.highlights[h]}
+                          </p>
+                        ))}
+                        <div className="td-place-grid">
+                          {day.places.map((place) => (
+                            <div className="td-place" key={place}>
+                              <Photo
+                                src={placePhotos[place]}
+                                place
+                                alt={m.places[place]}
+                              />
+                              <span>{m.places[place]}</span>
+                            </div>
+                          ))}
+                        </div>
+                        {day.alternatives?.map((a) => (
+                          <div className="td-alternative" key={a}>
+                            <span>{m.or}</span>
+                            <p>
+                              {m.dayTitles[a]} · {m.alternative}
+                            </p>
+                          </div>
+                        ))}
+                        {!hotel && i < plan.nights && (
+                          <div className="td-hotel">
+                            <p>{m.hotelPending}</p>
+                            {hotelOptions.length > 0 && (
+                              <button
+                                className="td-text-button"
+                                onClick={() =>
+                                  setSelection({ day: number, type: "hotel" })
+                                }
+                              >
+                                {m.chooseHotel}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {hotel && room && (
+                          <div className="td-hotel">
+                            <HotelPhoto
+                              id={hotel.id}
+                              name={hotel.name}
+                              city={hotel.location}
+                            />
+                            <div>
+                              <small>
+                                {m.overnight} · {m.places[hotel.location]}
+                              </small>
+                              <h4>
+                                {hotel.name ?? m.levels[hotel.level].title}
+                              </h4>
+                              <p>
+                                {room.name} · {trip.rooms}{" "}
+                                {trip.rooms === 1
+                                  ? m.roomOne
+                                  : m.rooms.toLowerCase()}
+                              </p>
+                              <p className="td-small">{m.hotelPending}</p>
+                              {
+                                <p className="td-reference-room-price">
+                                  {nightRate === null
+                                    ? m.catalog.dateUnknown
+                                    : `${pkr(nightRate)} · ${m.catalog.perNight}`}
+                                </p>
+                              }
+                              {hotel.sourceUrl && (
+                                <p className="td-small">
+                                  {m.catalog.sourceChecked}{" "}
+                                  {displayDate(hotel.checkedOn ?? "")} ·{" "}
+                                  <a
+                                    href={hotel.sourceUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    {m.catalog.source}
+                                  </a>
+                                </p>
+                              )}
+                              <div className="td-hotel-actions">
+                                {hotelOptions.length > 1 && (
+                                  <button
+                                    className="td-text-button"
+                                    onClick={() =>
+                                      setSelection({
+                                        day: number,
+                                        type: "hotel",
+                                      })
+                                    }
+                                  >
+                                    {m.changeHotel}
+                                  </button>
+                                )}
+                                {hotel.roomTypes.length > 1 && (
+                                  <button
+                                    className="td-text-button"
+                                    onClick={() =>
+                                      setSelection({
+                                        day: number,
+                                        type: "room",
+                                      })
+                                    }
+                                  >
+                                    {m.changeRoom}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <PackageInclusions />
+          <section className="td-addons">
+            <h2>{m.addOns}</h2>
+            {addOns.map((addon) => (
+              <label key={addon.id} className="td-addon">
+                <input
+                  type="checkbox"
+                  checked={trip.addOns.includes(addon.id)}
+                  onChange={(e) => {
+                    update({
+                      ...trip,
+                      addOns: e.target.checked
+                        ? [...trip.addOns, addon.id]
+                        : trip.addOns.filter((id) => id !== addon.id),
+                    });
+                    track("addon_toggled", {
+                      id: addon.id,
+                      selected: e.target.checked,
+                    });
+                  }}
+                />
+                <span>
+                  {m.addonLabels[addon.id]}
+                  <small>
+                    {addon.pricePkr == null
+                      ? m.onRequest
+                      : `+ ${pkr(addon.pricePkr)}`}
+                  </small>
+                </span>
+              </label>
+            ))}
+          </section>
+          {vehicles.length > 0 && (
+            <label className="td-field">
+              {m.vehicle}
+              <select
+                value={trip.vehicleId ?? ""}
+                onChange={(e) =>
+                  update({ ...trip, vehicleId: e.target.value || undefined })
+                }
+              >
+                <option value="">
+                  {selectedVehicle && !trip.vehicleId
+                    ? `${m.catalog.autoVehicle}: ${selectedVehicle.label}`
+                    : m.catalog.autoVehicle}
+                </option>
+                {vehicles
+                  .filter(
+                    (v) =>
+                      v.capacity >=
+                      trip.group.adults + trip.group.children.length,
+                  )
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          {estimate.transportPkr === null &&
+            selectedVehicle?.publishedRatePkr != null && (
+              <p className="td-small">
+                {m.catalog.vehicleGuide} {pkr(selectedVehicle.publishedRatePkr)}{" "}
+                / day. {selectedVehicle.publishedRateScope}{" "}
+                <a
+                  href={selectedVehicle.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {m.catalog.source}
+                </a>
+              </p>
+            )}
+          <div className="td-plan-tools">
+            <a
+              className="td-secondary"
+              href={shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                track("plan_shared", { method: "whatsapp" });
+                track("whatsapp_click", { source: "share" });
+              }}
+            >
+              {m.share}
+              <Send size={15} />
+            </a>
+            <button
+              className="td-secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(link);
+                  setCopyStatus(m.copied);
+                  track("plan_shared", { method: "link" });
+                } catch {
+                  setCopyStatus(m.copyFailed);
+                }
+              }}
+            >
+              <Copy size={15} />
+              {m.copy}
+            </button>
+            <button className="td-secondary" onClick={() => window.print()}>
+              <Printer size={15} />
+              {m.print}
+            </button>
+            <button
+              className="td-text-button"
+              disabled
+              aria-describedby="pdf-note"
+            >
+              {m.pdf}
+            </button>
+            <span role="status" className="td-small">
+              {copyStatus}
+            </span>
+            <span id="pdf-note" className="td-sr-only">
+              {m.pdf}
+            </span>
+            {/* TODO(owner): implement PDF generation. Browser print supports Save as PDF today. */}
+          </div>
+        </div>
+        <aside className="td-price-column">
+          <div className="td-price-card">
+            <span className="td-eyebrow">
+              {accommodationOnly
+                ? m.catalog.subtotal
+                : guideEstimate
+                  ? m.catalog.planningPrice
+                  : m.catalog.packageEstimate}
+            </span>
+            <h2>{m.estimateIntro}</h2>
+            <dl className="td-breakdown">
+              <div>
+                <dt>{m.flow.destination}</dt>
+                <dd>{m.flow.destinations[destination.id].title}</dd>
+              </div>
+              <div>
+                <dt>{m.flow.startDate}</dt>
+                <dd>{displayDate(trip.dates.start)}</dd>
+              </div>
+              <div>
+                <dt>{m.rooms}</dt>
+                <dd>
+                  {trip.rooms} · {m.levels[trip.hotelLevel].title}
+                </dd>
+              </div>
+              {selectedVehicle && (
+                <div>
+                  <dt>{m.vehicle}</dt>
+                  <dd>{selectedVehicle.label}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="td-price" key={priceText}>
+              {priceText}
+            </div>
+            <p className="td-small">
+              {accommodationOnly
+                ? m.catalog.subtotalScope
+                : displayedEstimate.totalPkr === null
+                  ? m.catalog.estimateUnavailableHint
+                  : `${pkr(displayedEstimate.perPersonPkr!)} ${m.perPerson}`}
+            </p>
+            {guideEstimate && (
+              <p className="td-small">{m.catalog.planningPriceNote}</p>
+            )}
+            {result.transportScope === "skardu-land-only" && (
+              <p className="td-small">{m.catalog.landEstimate}</p>
+            )}
+            <dl className="td-breakdown">
+              {[
+                [m.accommodation, displayedEstimate.accommodationPkr],
+                [m.vehicle, displayedEstimate.transportPkr],
+                [m.extras, displayedEstimate.addOnsPkr],
+              ].map(([name, amount]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{amount === null ? m.onRequest : pkr(Number(amount))}</dd>
+                </div>
+              ))}
+            </dl>
+            {reservable && <p className="td-small">{m.catalog.reserveIntro}</p>}
+            <button
+              className="td-primary td-full"
+              onClick={() => setRequesting(true)}
+            >
+              {bookingLabel}
+            </button>
+          </div>
+          <TripBookingDetails canEditStay={plan.hotelSelections.length > 0} />
+        </aside>
+      </div>
+      <div className="td-mobile-price">
+        <div>
+          <small>
+            {accommodationOnly
+              ? m.catalog.subtotal
+              : guideEstimate
+                ? m.catalog.planningPrice
+                : m.estimated}
+          </small>
+          <strong>{priceText}</strong>
+        </div>
+        <button className="td-primary" onClick={() => setRequesting(true)}>
+          {bookingLabel}
+        </button>
+      </div>
+      {selection && (selection.type === "hotel" || selectedHotel) && (
+        <Sheet
+          title={selection.type === "hotel" ? m.chooseHotel : m.chooseRoom}
+          onClose={() => setSelection(null)}
+        >
+          {selection.type === "room" && (
+            <Counter
+              label={m.flow.roomCount}
+              min={suggestedRooms(
+                trip.group.adults + trip.group.children.length,
+              )}
+              value={trip.rooms}
+              onChange={(rooms) =>
+                update({
+                  ...trip,
+                  rooms,
+                  hotelSelections: plan.hotelSelections,
+                })
+              }
+            />
+          )}
+          <div className="td-option-list">
+            {selection.type === "hotel"
+              ? hotels
+                  .filter(
+                    (h) =>
+                      h.location === selectionLocation &&
+                      h.roomTypes.some(
+                        (r) =>
+                          r.maxOccupancy === null ||
+                          r.maxOccupancy * trip.rooms >=
+                            trip.group.adults + trip.group.children.length,
+                      ),
+                  )
+                  .map((h) => (
+                    <button
+                      className="td-option"
+                      key={h.id}
+                      aria-pressed={selectedHotel?.id === h.id}
+                      onClick={() =>
+                        changeSelection(
+                          h.id,
+                          h.roomTypes.find(
+                            (r) =>
+                              r.maxOccupancy === null ||
+                              r.maxOccupancy * trip.rooms >=
+                                trip.group.adults + trip.group.children.length,
+                          )!.id,
+                        )
+                      }
+                    >
+                      <HotelPhoto id={h.id} name={h.name} city={h.location} />
+                      <div>
+                        <h3>{h.name ?? m.levels[h.level].title}</h3>
+                        <p>{m.levels[h.level].description}</p>
+                        <small>
+                          {nightRates[selection.day]?.[h.id]?.[
+                            h.roomTypes[0].id
+                          ] != null
+                            ? pkr(
+                                nightRates[selection.day][h.id][
+                                  h.roomTypes[0].id
+                                ]!,
+                              )
+                            : m.onRequest}
+                        </small>
+                      </div>
+                    </button>
+                  ))
+              : selectedHotel?.roomTypes.map((r) => {
+                  const enough =
+                    r.maxOccupancy === null ||
+                    r.maxOccupancy * trip.rooms >=
+                      trip.group.adults + trip.group.children.length;
+                  return (
+                    <button
+                      className="td-option"
+                      key={r.id}
+                      disabled={!enough}
+                      aria-pressed={selectedDay?.roomTypeId === r.id}
+                      onClick={() => changeSelection(selectedHotel.id, r.id)}
+                    >
+                      <HotelPhoto
+                        id={selectedHotel.id}
+                        name={selectedHotel.name}
+                        city={selectedHotel.location}
+                      />
+                      <div>
+                        <h3>{r.name}</h3>
+                        <p>
+                          {r.maxOccupancy === null
+                            ? m.catalog.occupancyPending
+                            : `${m.maxOccupancy}: ${r.maxOccupancy}`}
+                        </p>
+                        <small>
+                          {nightRates[selection.day]?.[selectedHotel.id]?.[
+                            r.id
+                          ] != null
+                            ? pkr(
+                                nightRates[selection.day][selectedHotel.id][
+                                  r.id
+                                ]!,
+                              )
+                            : m.onRequest}
+                        </small>
+                        {!enough && (
+                          <p className="td-field-error">{m.errors.capacity}</p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+          </div>
+        </Sheet>
+      )}
+      {requesting && (
+        <RequestSheet
+          trip={{
+            ...trip,
+            hotelSelections: plan.hotelSelections,
+            vehicleId: result.selectedVehicleId ?? trip.vehicleId,
+          }}
+          link={link}
+          reservationTotalPkr={estimate.totalPkr ?? undefined}
+          onRefresh={() => {
+            setRequesting(false);
+            setResponse(null);
+            setQuoteError(null);
+            setRetry((n) => n + 1);
+          }}
+          onClose={() => setRequesting(false)}
+        />
+      )}
+    </main>
+  );
+}

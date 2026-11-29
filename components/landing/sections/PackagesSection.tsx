@@ -70,7 +70,7 @@ function PackageCard({ item }: { item: (typeof packages)[number] }) {
             </li>
           ))}
         </ul>
-        <a href={`https://wa.me/923162996154?text=Hi%20Muruj!%20I%27m%20interested%20in%20the%20${encodeURIComponent(item.title)}%20package%20(${encodeURIComponent(item.price)}%2C%20${encodeURIComponent(item.duration)}).%20Can%20you%20share%20availability%20and%20details%3F`}
+        <a href={`https://wa.me/923199272112?text=Hi%20Muruj!%20I%27m%20interested%20in%20the%20${encodeURIComponent(item.title)}%20package%20(${encodeURIComponent(item.price)}%2C%20${encodeURIComponent(item.duration)}).%20Can%20you%20share%20availability%20and%20details%3F`}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-auto flex min-h-14 cursor-pointer items-center justify-between gap-4 border-t border-forest/8 pt-4 text-sm font-bold text-forest transition-colors hover:text-action">
