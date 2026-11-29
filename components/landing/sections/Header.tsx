@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import ScrollButton from "../ui/ScrollButton";
 import { buttonPrimary, Container, Icon, Logo } from "../ui/landingUi";
 
@@ -50,10 +51,10 @@ export default function Header() {
               ))}
             </div>
 
-            <ScrollButton sectionId="download" className={`!hidden lg:!inline-flex !px-5 !py-2.5 ${buttonPrimary}`}>
-              Get the App
+            <Link href="/trip-designer" className={`!hidden lg:!inline-flex !px-5 !py-2.5 ${buttonPrimary}`}>
+              Plan My Trip
               <Icon name="arrow" className="h-4 w-4" />
-            </ScrollButton>
+            </Link>
 
             <button
               type="button"
@@ -113,10 +114,10 @@ export default function Header() {
         </nav>
 
         <div className="border-t border-white/10 px-4 py-6">
-          <ScrollButton sectionId="download" onClick={() => setOpen(false)} className={`${buttonPrimary} w-full justify-center`}>
-            Get the App
+          <Link href="/trip-designer" onClick={() => setOpen(false)} className={`${buttonPrimary} w-full justify-center`}>
+            Plan My Trip
             <Icon name="arrow" className="h-4 w-4" />
-          </ScrollButton>
+          </Link>
         </div>
       </div>
     </>

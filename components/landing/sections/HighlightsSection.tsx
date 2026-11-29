@@ -31,7 +31,7 @@ const destinations = [
 
 export default function HighlightsSection() {
   const openWhatsApp = (message: string) => {
-    window.open(`https://wa.me/923162996154?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/923199272112?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
 
   return (

@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { usePathname } from 'next/navigation'
 
-const WHATSAPP_NUMBER = '923162996154'
+const WHATSAPP_NUMBER = '923199272112'
 const WHATSAPP_MESSAGE = "Hi Muruj! I'd like to know more about trips to Skardu."
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   WHATSAPP_MESSAGE,
@@ -10,6 +11,9 @@ const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent
 
 export default function WhatsAppFAB() {
   const [isTooltipVisible, setIsTooltipVisible] = useState(false)
+  const pathname = usePathname()
+  // The designer provides a text help link positioned clear of its mobile action bar.
+  if (pathname.startsWith('/trip-designer')) return null
 
   return (
     <div className="fixed bottom-6 right-6 z-50">
