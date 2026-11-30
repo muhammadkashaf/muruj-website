@@ -496,6 +496,27 @@
     "planningPrice": "Package price estimate",
     "planningPriceNote": "Budgeting only. Published room and comparable vehicle rates may change. Fuel and tolls are excluded from market vehicle rates. Muruj confirms the final price and availability."
   },
+  "hotelStay": {
+    "back": "ہوٹلز پر واپس جائیں",
+    "title": "اپنے قیام کی منصوبہ بندی کریں",
+    "property": "ہوٹل کی تفصیلات",
+    "address": "پتہ",
+    "roomTypes": "کمروں کی اقسام",
+    "roomPending": "کمرے کی تفصیلات ہماری ٹیم تصدیق کرے گی۔",
+    "roomType": "کمرے کی قسم منتخب کریں",
+    "capacity": "آپ کے گروپ کے لیے جگہ کم ہو سکتی ہے",
+    "capacityHint": "اس کمرے میں آپ کے مہمانوں کے لیے جگہ کم ہو سکتی ہے۔",
+    "checkIn": "آمد",
+    "checkOut": "روانگی",
+    "dateError": "درست تاریخیں منتخب کریں، قیام 30 راتوں تک ہو سکتا ہے۔",
+    "night": "رات",
+    "guests": "مہمان اور کمرے",
+    "total": "قیام کا تخمینہ",
+    "checking": "قیمتیں دیکھی جا رہی ہیں...",
+    "travelers": "مہمان",
+    "availability": "دستیابی کی تصدیق ہماری ٹیم کرے گی۔",
+    "contact": "اس قیام کے بارے میں پوچھیں"
+  },
   "bookingDetails": {
     "scopeLabel": "Package inclusions and exclusions",
     "termsTitle": "Terms & conditions",

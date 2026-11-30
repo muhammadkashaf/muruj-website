@@ -496,6 +496,27 @@
     "consent": "Agreed to contact about this trip",
     "shared": "Here is my draft Skardu trip with Muruj."
   },
+  "hotelStay": {
+    "back": "Back to hotels",
+    "title": "Plan your stay",
+    "property": "Property details",
+    "address": "Address",
+    "roomTypes": "Room types",
+    "roomPending": "Room details will be confirmed by our team.",
+    "roomType": "Choose a room type",
+    "capacity": "May not fit your group",
+    "capacityHint": "This room may not have enough capacity for your guests.",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "dateError": "Choose valid stay dates, up to 30 nights.",
+    "night": "night",
+    "guests": "Guests and rooms",
+    "total": "Stay estimate",
+    "checking": "Checking rates...",
+    "travelers": "guests",
+    "availability": "Availability is confirmed by our team.",
+    "contact": "Ask about this stay"
+  },
   "bookingDetails": {
     "scopeLabel": "Package inclusions and exclusions",
     "termsTitle": "Terms & conditions",

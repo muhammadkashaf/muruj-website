@@ -67,6 +67,16 @@ export type DirectoryHotel = {
     publishedPricePkr: number | null;
   }[];
 };
+export type HotelStayQuote = {
+  hotel: DirectoryHotel;
+  roomQuotes: Record<
+    string,
+    {
+      totalPkr: number | null;
+      capacity: string;
+    }
+  >;
+};
 export class TripApiError extends Error {
   constructor(
     public status: number,
