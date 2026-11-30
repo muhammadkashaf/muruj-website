@@ -41,14 +41,15 @@ export function normalizeSavedTrip(
   const nights = Math.round(
     (Date.parse(trip.dates.end) - Date.parse(trip.dates.start)) / 86400000,
   );
+  const destination = trip.destinationId
+    ? catalog?.destinations.find(({ id }) => id === trip.destinationId)
+    : (catalog?.destinations.find(({ templates }) =>
+        templates.some((id) => id === trip.templateId),
+      ) ?? catalog?.destinations[0]);
   return {
     ...trip,
-    destinationId:
-      trip.destinationId ??
-      catalog?.destinations.find((d) =>
-        d.templates.some((id) => id === trip.templateId),
-      )?.id ??
-      catalog?.destinations[0]?.id,
+    destinationId: trip.destinationId ?? destination?.id,
+    transportMode: destination?.transportMode ?? trip.transportMode,
     durationNights: trip.durationNights ?? (nights > 0 ? nights : undefined),
   };
 }

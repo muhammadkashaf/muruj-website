@@ -3310,3 +3310,55 @@
 @media (max-width: 650px) {
   .td-scope-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Hotel stay detail */
+.td-stay-page { padding-block: clamp(1.5rem, 5vw, 3.5rem) 4rem; }
+.td-stay-heading {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  padding-block: 1.35rem 1.7rem;
+  border-bottom: 1px solid var(--td-line);
+  margin-bottom: 1.6rem;
+}
+.td-stay-heading h1 { font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.08; margin: 0; letter-spacing: -.04em; }
+.td-stay-location, .td-stay-duration { display: flex; align-items: center; gap: .45rem; margin: 0; }
+.td-stay-location { color: var(--td-muted); }
+.td-stay-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(20rem, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.td-stay-content { display: grid; gap: 1.25rem; min-width: 0; }
+.td-stay-figure { margin: 0; min-width: 0; }
+.td-stay-figure > .td-photo { aspect-ratio: 16 / 10; border-radius: 1.15rem; height: auto; }
+.td-stay-figure figcaption { margin: .65rem 0 0; }
+.td-stay-card {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 3vw, 1.7rem);
+  background: #fff;
+  border: 1px solid var(--td-line);
+  border-radius: 1.15rem;
+}
+.td-stay-card h2 { font-size: clamp(1.18rem, 2vw, 1.4rem); margin: 0 0 1rem; }
+.td-stay-facts { display: grid; gap: .65rem; margin: 0 0 .9rem; }
+.td-stay-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.1rem; }
+.td-stay-facts dt { display: inline-flex; align-items: center; gap: .4rem; color: var(--td-muted); }
+.td-stay-facts dd { margin: 0; font-weight: 650; }
+.td-stay-room-list { list-style: none; padding: 0; margin: 0; }
+.td-stay-room-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding: .8rem 0; border-top: 1px solid var(--td-line); }
+.td-stay-room-list small, .td-stay-room-picker small { display: block; margin-top: .2rem; color: var(--td-muted); }
+.td-stay-booking { box-shadow: 0 10px 30px rgba(13, 43, 32, .06); }
+.td-stay-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.td-stay-dates input { min-width: 0; width: 100%; }
+.td-stay-duration { margin-block: .65rem .2rem; }
+.td-stay-counters { padding-block: .25rem; }
+.td-stay-room-picker { border: 0; margin: .6rem 0 1rem; padding: 0; min-width: 0; display: grid; gap: .5rem; }
+.td-stay-room-picker legend { margin-bottom: .6rem; font-weight: 650; }
+.td-stay-room-picker label { display: flex; align-items: center; gap: .6rem; padding: .65rem .75rem; min-height: 2.75rem; border: 1px solid var(--td-line); border-radius: .55rem; cursor: pointer; }
+.td-stay-room-picker label:has(:checked) { border-color: var(--forest); background: #f0f7f2; }
+.td-stay-room-picker input { accent-color: var(--forest); }
+.td-stay-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1rem; padding: .9rem 0; border-top: 1px solid var(--td-line); }
+.td-stay-total strong { font-size: 1.25rem; }
+.td-stay-booking > .td-secondary { margin-top: .55rem; }
+@media (max-width: 850px) {
+  .td-stay-grid { grid-template-columns: minmax(0, 1fr); }
+  .td-stay-booking { grid-row: 2; }
+}

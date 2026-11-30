@@ -1,154 +1,27 @@
 "use client";
 import Link from "next/link";
-import { hotelAreaPhoto, hotelPhotos, placePhotos } from "@/config/trip-images";
+import { placePhotos } from "@/config/trip-images";
 import { HotelPhoto } from "./HotelPhoto";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, ChevronDown, MapPin, Search } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, Search } from "lucide-react";
 import { tripApi, type DirectoryHotel } from "@/lib/trip-designer/api";
 import { displayDate, localToday } from "@/lib/trip-designer/schema";
-import { whatsappUrl } from "@/lib/trip-designer/whatsapp";
 import { Photo, Sheet, pkr } from "./Primitives";
 import { useMessages } from "./Messages";
 const Calendar = dynamic(() => import("./DatePicker"), {
   loading: () => <div className="td-skeleton" />,
 });
+function hotelPath(id: string, date: string) {
+  return (
+    "/trip-designer/hotels/" +
+    encodeURIComponent(id) +
+    "?" +
+    new URLSearchParams(date ? { date } : {})
+  );
+}
 function categoryName(category: string, labels: Record<string, string>) {
   return labels[category] ?? category;
-}
-export function HotelDetails({
-  hotel,
-  date,
-  onClose,
-}: {
-  hotel: DirectoryHotel;
-  date: string;
-  onClose: () => void;
-}) {
-  const { m } = useMessages();
-  const c = m.catalog;
-  const [photo, setPhoto] = useState(0);
-  const photos = hotelPhotos(hotel.id);
-  const property = photos[photo];
-  const credit = property ?? hotelAreaPhoto(hotel.city);
-  const rooms = hotel.rooms;
-  const [roomId, setRoomId] = useState(
-    () =>
-      rooms.find((room) => room.nightlyPkr !== null)?.id ?? rooms[0]?.id ?? "",
-  );
-  const selected = rooms.find((room) => room.id === roomId)?.nightlyPkr ?? null;
-  const message = `${c.requestText} ${hotel.name}\n${hotel.city}\n${c.stayDate}: ${displayDate(date)}\n${c.referenceRate}: ${selected === null ? c.rateOnRequest : pkr(selected)}\n${m.finalPrice}`;
-  return (
-    <Sheet title={hotel.name} onClose={onClose}>
-      <div className="td-hotel-detail">
-        <Photo
-          src={credit.local}
-          alt={property ? hotel.name : credit.label}
-          caption={property ? undefined : c.destinationPhoto}
-          sizes="(max-width: 700px) 95vw, 600px"
-        />
-        {photos.length > 1 && (
-          <div className="td-photo-thumbnails">
-            {photos.map(({ local: src }, i) => (
-              <button
-                type="button"
-                key={src}
-                aria-label={`${hotel.name} ${c.photo} ${i + 1}`}
-                aria-pressed={photo === i}
-                onClick={() => setPhoto(i)}
-              >
-                <Photo src={src} alt="" sizes="90px" />
-              </button>
-            ))}
-          </div>
-        )}
-        {credit?.sourceUrl && (
-          <p className="td-small">
-            <a href={credit.sourceUrl}>{credit.credit}</a>
-            {" · "}
-            <a href={credit.licenseUrl}>{credit.license}</a>
-            {" · "}
-            {credit.changes}
-          </p>
-        )}
-        {!photos.length && <p className="td-small">{c.imageMissing}</p>}
-        <div className="td-hotel-detail-meta">
-          <span>
-            <MapPin size={16} />
-            {hotel.city}
-          </span>
-          <span className="td-category-badge">
-            {categoryName(hotel.category, c.categories)}
-          </span>
-        </div>
-        {hotel.address && <p className="td-small">{hotel.address}</p>}
-        <h3>{c.rooms}</h3>
-        <p className="td-small">
-          {c.referenceRate} · {displayDate(date)} · {c.perNight}
-        </p>
-        <div className="td-reference-rooms">
-          {rooms.map((room) => {
-            const value = room.nightlyPkr;
-            return (
-              <button
-                type="button"
-                key={room.id}
-                aria-pressed={roomId === room.id}
-                onClick={() => setRoomId(room.id)}
-              >
-                <span>
-                  {room.name}
-                  {room.maxOccupancy !== null && (
-                    <small>
-                      {m.maxOccupancy}: {room.maxOccupancy}
-                    </small>
-                  )}
-                  {room.publishedPricePkr !== null && (
-                    <small>
-                      {c.supplierGuide} {pkr(room.publishedPricePkr)} / night
-                    </small>
-                  )}
-                </span>
-                <strong>{value === null ? c.rateOnRequest : pkr(value)}</strong>
-                {roomId === room.id && <Check size={17} />}
-              </button>
-            );
-          })}
-        </div>
-        <p className="td-small">{c.occupancyPending}</p>
-        <p className="td-source-note">
-          {hotel.checkedOn && (
-            <>
-              {c.sourceChecked} {displayDate(hotel.checkedOn)}.{" "}
-            </>
-          )}
-          {m.finalPrice}{" "}
-          {hotel.sourceUrl && (
-            <a href={hotel.sourceUrl} target="_blank" rel="noopener noreferrer">
-              {c.source}
-            </a>
-          )}
-        </p>
-        {hotel.canPlanStay && roomId ? (
-          <Link
-            className="td-primary td-full"
-            href={`/trip-designer?package=weekend-escape&hotel=${encodeURIComponent(hotel.id)}&room=${encodeURIComponent(roomId)}&startDate=${date}`}
-          >
-            {c.planStay}
-          </Link>
-        ) : (
-          <a
-            href={whatsappUrl(message)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="td-primary td-full"
-          >
-            {c.askStay}
-          </a>
-        )}
-      </div>
-    </Sheet>
-  );
 }
 export default function HotelCollection() {
   const { m } = useMessages();
@@ -163,7 +36,6 @@ export default function HotelCollection() {
   const [date, setDate] = useState(localToday);
   const [calendar, setCalendar] = useState(false);
   const [page, setPage] = useState(1);
-  const [detail, setDetail] = useState<DirectoryHotel | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setError(false);
@@ -354,17 +226,16 @@ export default function HotelCollection() {
         <div className="td-hotel-grid">
           {matches.slice((page - 1) * 12, page * 12).map(({ hotel, rate }) => (
             <article className="td-hotel-catalog-card" key={hotel.id}>
-              <button
+              <Link
                 className="td-catalog-photo"
-                type="button"
                 aria-label={`${c.view}: ${hotel.name}`}
-                onClick={() => setDetail(hotel)}
+                href={hotelPath(hotel.id, date)}
               >
-                <HotelPhoto id={hotel.id} name={hotel.name} city={hotel.city} />
+                <HotelPhoto id={hotel.id} name={hotel.name} />
                 <span className="td-category-badge">
                   {categoryName(hotel.category, c.categories)}
                 </span>
-              </button>
+              </Link>
               <div className="td-hotel-card-body">
                 <p className="td-card-city">
                   <MapPin size={15} />
@@ -376,13 +247,12 @@ export default function HotelCollection() {
                   <strong>{rate === null ? c.rateOnRequest : pkr(rate)}</strong>
                   <span>{rate === null ? c.dateUnknown : c.perNight}</span>
                 </div>
-                <button
+                <Link
                   className="td-primary td-full"
-                  type="button"
-                  onClick={() => setDetail(hotel)}
+                  href={hotelPath(hotel.id, date)}
                 >
                   {c.view}
-                </button>
+                </Link>
               </div>
             </article>
           ))}
@@ -408,14 +278,6 @@ export default function HotelCollection() {
             {c.next}
           </button>
         </nav>
-      )}
-      {detail && (
-        <HotelDetails
-          key={detail.id}
-          hotel={detail}
-          date={date}
-          onClose={() => setDetail(null)}
-        />
       )}
       {calendar && (
         <Sheet title={c.date} onClose={() => setCalendar(false)}>

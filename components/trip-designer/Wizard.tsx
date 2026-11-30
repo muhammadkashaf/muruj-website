@@ -14,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { destinationPhoto } from "@/config/trip-images";
+import { destinationPhoto, hotelPhotos } from "@/config/trip-images";
 import { getOptions, getQuote, type Options } from "@/lib/trip-designer/api";
 import {
   addNights,
@@ -247,10 +247,19 @@ export default function Wizard() {
     errors.push(f.errors.destination);
   const cities = catalog?.cities ?? [];
   const planningDestinations = catalog?.destinations ?? [];
+  const selectedDestination = planningDestinations.find(
+    ({ id }) => id === trip.destinationId,
+  );
+  const selectedTemplate = catalog?.templates.find(
+    ({ id }) => id === trip.templateId,
+  );
+  const stayLocations = selectedTemplate?.stayLocations;
+  const requires4x4 =
+    selectedTemplate?.requires4x4 ?? trip.destinationId === "deosai";
   const vehicleChoices = (catalog?.vehicles ?? []).filter(
     (v) =>
       v.capacity >= trip.group.adults + trip.group.children.length &&
-      (trip.destinationId !== "deosai" || v.offRoad),
+      (!requires4x4 || v.offRoad),
   );
   const durations = durationOptions(catalog, trip.destinationId);
   const guests = trip.group.adults + trip.group.children.length;
@@ -658,6 +667,11 @@ export default function Wizard() {
                             if (trip.destinationId === destination.id) return;
                             update({
                               destinationId: destination.id,
+                              transportMode:
+                                destination.transportMode ??
+                                (selectedDestination?.transportMode
+                                  ? "either"
+                                  : trip.transportMode),
                               vehicleId: undefined,
                               durationNights: undefined,
                               templateId: "custom",
@@ -814,38 +828,45 @@ export default function Wizard() {
                   <legend>{m.hotelLevel}</legend>
                   <div className="td-comfort-grid">
                     {(Object.keys(m.levels) as Trip["hotelLevel"][]).map(
-                      (level) => (
-                        <button
-                          key={level}
-                          type="button"
-                          className="td-comfort"
-                          aria-pressed={trip.hotelLevel === level}
-                          onClick={() =>
-                            update({ hotelLevel: level, hotelSelections: [] })
-                          }
-                        >
-                          <Photo
-                            src={destinationPhoto(trip.destinationId)}
-                            alt={
-                              m.flow.destinations[
-                                trip.destinationId ?? "skardu"
-                              ].title
+                      (level) => {
+                        const property = catalog?.hotels
+                          .filter(
+                            (hotel) =>
+                              hotel.level === level &&
+                              (!stayLocations ||
+                                stayLocations.includes(hotel.location)),
+                          )
+                          .map((hotel) => hotelPhotos(hotel.id)[0])
+                          .find(Boolean);
+                        return (
+                          <button
+                            key={level}
+                            type="button"
+                            className="td-comfort"
+                            aria-pressed={trip.hotelLevel === level}
+                            onClick={() =>
+                              update({ hotelLevel: level, hotelSelections: [] })
                             }
-                            caption={m.catalog.destinationPhoto}
-                          />
-                          <div>
-                            <h3>
-                              {m.levels[level].title}
-                              <span className="td-radio">
-                                {trip.hotelLevel === level && (
-                                  <Check size={14} />
-                                )}
-                              </span>
-                            </h3>
-                            <p>{m.levels[level].description}</p>
-                          </div>
-                        </button>
-                      ),
+                          >
+                            <Photo
+                              src={property?.local}
+                              alt={property?.label ?? m.levels[level].title}
+                              caption={property?.label}
+                            />
+                            <div>
+                              <h3>
+                                {m.levels[level].title}
+                                <span className="td-radio">
+                                  {trip.hotelLevel === level && (
+                                    <Check size={14} />
+                                  )}
+                                </span>
+                              </h3>
+                              <p>{m.levels[level].description}</p>
+                            </div>
+                          </button>
+                        );
+                      },
                     )}
                   </div>
                   <Link className="td-text-button" href="/trip-designer/hotels">
@@ -967,21 +988,29 @@ export default function Wizard() {
                   </fieldset>
                   <fieldset>
                     <legend>{m.transport}</legend>
-                    <div className="td-chips">
-                      {(
-                        Object.keys(m.transportModes) as Trip["transportMode"][]
-                      ).map((mode) => (
-                        <button
-                          type="button"
-                          key={mode}
-                          aria-pressed={trip.transportMode === mode}
-                          onClick={() => update({ transportMode: mode })}
-                        >
-                          {m.transportModes[mode]}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="td-small">{m.transportHint}</p>
+                    {selectedDestination?.transportMode ? (
+                      <p className="td-small">{f.roadTripHint}</p>
+                    ) : (
+                      <>
+                        <div className="td-chips">
+                          {(
+                            Object.keys(
+                              m.transportModes,
+                            ) as Trip["transportMode"][]
+                          ).map((mode) => (
+                            <button
+                              type="button"
+                              key={mode}
+                              aria-pressed={trip.transportMode === mode}
+                              onClick={() => update({ transportMode: mode })}
+                            >
+                              {m.transportModes[mode]}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="td-small">{m.transportHint}</p>
+                      </>
+                    )}
                   </fieldset>
                   <label className="td-field">
                     {m.vehicle}

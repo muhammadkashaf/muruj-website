@@ -39,7 +39,9 @@ const isoDate = string().check(
   ),
 );
 const tripFields = object({
-  destinationId: optional(choice(["skardu", "khaplu", "deosai"])),
+  destinationId: optional(
+    choice(["skardu", "khaplu", "deosai", "hunza-skardu-besham"]),
+  ),
   durationNights: optional(integer(1, 30)),
   transportPreference: optional(choice(["small", "family", "group"])),
   departureCity: string().check(
@@ -58,6 +60,7 @@ const tripFields = object({
     "weekend-escape",
     "standard-skardu",
     "skardu-deosai",
+    "hunza-skardu-besham",
     "custom",
   ]),
   hotelLevel: choice(["budget", "standard", "premium", "executive"]),

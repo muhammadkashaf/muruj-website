@@ -34,7 +34,17 @@ async function forward(
   const endpoint = "/v1/" + parts.join("/");
   try {
     const url = new URL(endpoint, api);
-    for (const key of ["date", "city", "status", "limit", "cursor", "hotelId", "endDate", "rooms", "guests"]) {
+    for (const key of [
+      "date",
+      "city",
+      "status",
+      "limit",
+      "cursor",
+      "hotelId",
+      "endDate",
+      "rooms",
+      "guests",
+    ]) {
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) url.searchParams.set(key, value);
     }

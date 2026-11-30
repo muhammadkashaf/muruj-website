@@ -8,9 +8,10 @@ export type Day = {
   title: DayKey;
   driveHours: number;
   places: PlaceId[];
-  overnight: PlaceId;
+  overnight: PlaceId | null;
   highlights: DayKey[];
   alternatives?: DayKey[];
+  seasonalReplacement?: boolean;
   note?: string;
   stay?: { hotel: string; room: string };
 };
@@ -23,6 +24,7 @@ export type RoomType = {
   id: string;
   name: string;
   maxOccupancy: number | null;
+  publishedPricePkr?: number | null;
 };
 export type Hotel = {
   id: string;

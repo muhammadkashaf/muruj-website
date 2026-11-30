@@ -2,6 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { destinationPhoto, placePhotos } from "@/config/trip-images";
+import type { RoomType } from "@/config/catalog";
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -110,6 +111,7 @@ export default function Plan() {
     addOns,
     vehicles,
     nightRates,
+    nightGuideRates,
     selectionNotes,
   } = result;
   const selectedVehicle = vehicles.find(
@@ -120,13 +122,40 @@ export default function Plan() {
     ? plan.hotelSelections.find((s) => s.day === selection.day)
     : null;
   const selectedHotel = hotels.find((h) => h.id === selectedDay?.hotelId);
+  const guestCount = trip.group.adults + trip.group.children.length;
+  const fits = ({ maxOccupancy }: RoomType) =>
+    maxOccupancy === null || maxOccupancy * trip.rooms >= guestCount;
+  const roomPrice = (day: number, hotelId: string, roomId: string) => {
+    const approved = nightRates[day]?.[hotelId]?.[roomId];
+    if (approved != null) return `${pkr(approved)} · ${m.catalog.perNight}`;
+    const guide = nightGuideRates?.[day]?.[hotelId]?.[roomId];
+    return guide == null
+      ? m.catalog.dateUnknown
+      : `${m.catalog.supplierGuide} ${pkr(guide)} · ${m.catalog.perNight}`;
+  };
   const selectionLocation = selection
     ? plan.days[selection.day - 1]?.overnight
     : undefined;
   const guideEstimate = result.guideEstimate;
   const displayedEstimate = guideEstimate ?? estimate;
+  const travel = result.transportDetails;
+  const packageSubtotal = result.packageSubtotalPkr;
   const accommodationOnly =
-    displayedEstimate.totalPkr === null && estimate.accommodationPkr !== null;
+    displayedEstimate.totalPkr === null &&
+    packageSubtotal == null &&
+    displayedEstimate.accommodationPkr !== null;
+  const priceLabel =
+    packageSubtotal != null
+      ? m.catalog.packageSubtotal
+      : accommodationOnly
+        ? m.catalog.subtotal
+        : guideEstimate
+          ? m.catalog.planningPrice
+          : m.catalog.packageEstimate;
+  const transportLabel =
+    result.transportScope === "selected-origin" && travel?.roadDaysEachWay
+      ? m.catalog.roadTransport
+      : m.vehicle;
   const reservable = estimate.totalPkr !== null;
   const bookingLabel = reservable
     ? m.catalog.reserve
@@ -144,11 +173,14 @@ export default function Plan() {
     track("hotel_changed", { day: selection.day, hotelId });
     setSelection(null);
   };
-  const priceText = accommodationOnly
-    ? pkr(estimate.accommodationPkr!)
-    : displayedEstimate.totalPkr === null
-      ? m.catalog.estimateUnavailable
-      : pkr(displayedEstimate.totalPkr);
+  const priceText =
+    packageSubtotal != null
+      ? pkr(packageSubtotal)
+      : accommodationOnly
+        ? pkr(displayedEstimate.accommodationPkr!)
+        : displayedEstimate.totalPkr === null
+          ? m.catalog.estimateUnavailable
+          : pkr(displayedEstimate.totalPkr);
   return (
     <main className="td-wrap td-plan">
       <div className="td-plan-cover">
@@ -276,10 +308,6 @@ export default function Plan() {
               const hotelOptions = hotels.filter(
                 (h) => h.location === day.overnight && h.roomTypes.length,
               );
-              const nightRate =
-                hotel && room
-                  ? (nightRates[number]?.[hotel.id]?.[room.id] ?? null)
-                  : null;
               return (
                 <article
                   key={i}
@@ -326,7 +354,7 @@ export default function Plan() {
                             {m.drive}: {day.driveHours}{" "}
                             {day.driveHours === 1 ? m.flow.hourOne : m.hours}
                           </span>
-                          {i < plan.nights && (
+                          {i < plan.nights && day.overnight && (
                             <span>
                               <BedDouble size={15} />
                               {m.overnight}: {m.places[day.overnight]}
@@ -338,6 +366,11 @@ export default function Plan() {
                             {m.highlights[h]}
                           </p>
                         ))}
+                        {day.seasonalReplacement && (
+                          <p className="td-small">
+                            {m.catalog.winterAlternative}
+                          </p>
+                        )}
                         <div className="td-place-grid">
                           {day.places.map((place) => (
                             <div className="td-place" key={place}>
@@ -375,17 +408,17 @@ export default function Plan() {
                         )}
                         {hotel && room && (
                           <div className="td-hotel">
-                            <HotelPhoto
-                              id={hotel.id}
-                              name={hotel.name}
-                              city={hotel.location}
-                            />
+                            <HotelPhoto id={hotel.id} name={hotel.name} />
                             <div>
                               <small>
                                 {m.overnight} · {m.places[hotel.location]}
                               </small>
                               <h4>
-                                {hotel.name ?? m.levels[hotel.level].title}
+                                <Link
+                                  href={`/trip-designer/hotels/${encodeURIComponent(hotel.id)}`}
+                                >
+                                  {hotel.name}
+                                </Link>
                               </h4>
                               <p>
                                 {room.name} · {trip.rooms}{" "}
@@ -394,13 +427,9 @@ export default function Plan() {
                                   : m.rooms.toLowerCase()}
                               </p>
                               <p className="td-small">{m.hotelPending}</p>
-                              {
-                                <p className="td-reference-room-price">
-                                  {nightRate === null
-                                    ? m.catalog.dateUnknown
-                                    : `${pkr(nightRate)} · ${m.catalog.perNight}`}
-                                </p>
-                              }
+                              <p className="td-reference-room-price">
+                                {roomPrice(number, hotel.id, room.id)}
+                              </p>
                               {hotel.sourceUrl && (
                                 <p className="td-small">
                                   {m.catalog.sourceChecked}{" "}
@@ -577,22 +606,40 @@ export default function Plan() {
         </div>
         <aside className="td-price-column">
           <div className="td-price-card">
-            <span className="td-eyebrow">
-              {accommodationOnly
-                ? m.catalog.subtotal
-                : guideEstimate
-                  ? m.catalog.planningPrice
-                  : m.catalog.packageEstimate}
-            </span>
+            <span className="td-eyebrow">{priceLabel}</span>
             <h2>{m.estimateIntro}</h2>
             <dl className="td-breakdown">
               <div>
                 <dt>{m.flow.destination}</dt>
-                <dd>{m.flow.destinations[destination.id].title}</dd>
+                <dd>
+                  {trip.departureCity} →{" "}
+                  {m.flow.destinations[destination.id].title}
+                </dd>
               </div>
               <div>
-                <dt>{m.flow.startDate}</dt>
-                <dd>{displayDate(trip.dates.start)}</dd>
+                <dt>{m.dateRange}</dt>
+                <dd>
+                  {displayDate(trip.dates.start)} –{" "}
+                  {displayDate(trip.dates.end)}
+                </dd>
+              </div>
+              <div>
+                <dt>{m.hotelStay.travelers}</dt>
+                <dd>
+                  {trip.group.adults}{" "}
+                  {trip.group.adults === 1
+                    ? m.adultOne
+                    : m.adults.toLowerCase()}
+                  {trip.group.children.length > 0 && (
+                    <>
+                      {" "}
+                      · {trip.group.children.length}{" "}
+                      {trip.group.children.length === 1
+                        ? m.flow.childOne
+                        : m.children.toLowerCase()}
+                    </>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>{m.rooms}</dt>
@@ -602,8 +649,16 @@ export default function Plan() {
               </div>
               {selectedVehicle && (
                 <div>
-                  <dt>{m.vehicle}</dt>
+                  <dt>{transportLabel}</dt>
                   <dd>{selectedVehicle.label}</dd>
+                </div>
+              )}
+              {travel && travel.roadDaysEachWay > 0 && (
+                <div>
+                  <dt>{m.catalog.roadDates}</dt>
+                  <dd>
+                    {displayDate(travel.start)} – {displayDate(travel.end)}
+                  </dd>
                 </div>
               )}
             </dl>
@@ -611,11 +666,13 @@ export default function Plan() {
               {priceText}
             </div>
             <p className="td-small">
-              {accommodationOnly
-                ? m.catalog.subtotalScope
-                : displayedEstimate.totalPkr === null
-                  ? m.catalog.estimateUnavailableHint
-                  : `${pkr(displayedEstimate.perPersonPkr!)} ${m.perPerson}`}
+              {packageSubtotal != null
+                ? m.catalog.packageSubtotalScope
+                : accommodationOnly
+                  ? m.catalog.subtotalScope
+                  : displayedEstimate.totalPkr === null
+                    ? m.catalog.estimateUnavailableHint
+                    : `${pkr(displayedEstimate.perPersonPkr!)} ${m.perPerson}`}
             </p>
             {guideEstimate && (
               <p className="td-small">{m.catalog.planningPriceNote}</p>
@@ -623,10 +680,33 @@ export default function Plan() {
             {result.transportScope === "skardu-land-only" && (
               <p className="td-small">{m.catalog.landEstimate}</p>
             )}
+            {result.transportScope === "tour-hub-only" && travel && (
+              <p className="td-small">
+                {m.catalog.hubEstimate.replaceAll("{hub}", travel.hub)}
+              </p>
+            )}
+            {travel && travel.minimumRoadLeadDays > 0 && (
+              <p className="td-small">
+                {m.catalog.roadLeadTime.replace(
+                  "{days}",
+                  String(travel.minimumRoadLeadDays),
+                )}
+              </p>
+            )}
+            {travel && travel.roadDaysEachWay > 0 && (
+              <p className="td-small">
+                {m.catalog.roadScope.replace("{hub}", travel.hub)}
+              </p>
+            )}
+            {travel && travel.offRoadGuidePkr > 0 && (
+              <p className="td-small">
+                {m.catalog.offRoadIncluded} {pkr(travel.offRoadGuidePkr)}
+              </p>
+            )}
             <dl className="td-breakdown">
               {[
                 [m.accommodation, displayedEstimate.accommodationPkr],
-                [m.vehicle, displayedEstimate.transportPkr],
+                [transportLabel, displayedEstimate.transportPkr],
                 [m.extras, displayedEstimate.addOnsPkr],
               ].map(([name, amount]) => (
                 <div key={name}>
@@ -648,13 +728,7 @@ export default function Plan() {
       </div>
       <div className="td-mobile-price">
         <div>
-          <small>
-            {accommodationOnly
-              ? m.catalog.subtotal
-              : guideEstimate
-                ? m.catalog.planningPrice
-                : m.estimated}
-          </small>
+          <small>{priceLabel}</small>
           <strong>{priceText}</strong>
         </div>
         <button className="td-primary" onClick={() => setRequesting(true)}>
@@ -685,56 +759,36 @@ export default function Plan() {
           <div className="td-option-list">
             {selection.type === "hotel"
               ? hotels
-                  .filter(
-                    (h) =>
-                      h.location === selectionLocation &&
-                      h.roomTypes.some(
-                        (r) =>
-                          r.maxOccupancy === null ||
-                          r.maxOccupancy * trip.rooms >=
-                            trip.group.adults + trip.group.children.length,
-                      ),
-                  )
-                  .map((h) => (
-                    <button
-                      className="td-option"
-                      key={h.id}
-                      aria-pressed={selectedHotel?.id === h.id}
-                      onClick={() =>
-                        changeSelection(
-                          h.id,
-                          h.roomTypes.find(
-                            (r) =>
-                              r.maxOccupancy === null ||
-                              r.maxOccupancy * trip.rooms >=
-                                trip.group.adults + trip.group.children.length,
-                          )!.id,
-                        )
-                      }
-                    >
-                      <HotelPhoto id={h.id} name={h.name} city={h.location} />
-                      <div>
-                        <h3>{h.name ?? m.levels[h.level].title}</h3>
-                        <p>{m.levels[h.level].description}</p>
-                        <small>
-                          {nightRates[selection.day]?.[h.id]?.[
-                            h.roomTypes[0].id
-                          ] != null
-                            ? pkr(
-                                nightRates[selection.day][h.id][
-                                  h.roomTypes[0].id
-                                ]!,
-                              )
-                            : m.onRequest}
-                        </small>
-                      </div>
-                    </button>
-                  ))
+                  .filter((h) => h.location === selectionLocation)
+                  .flatMap((h) => {
+                    const suitable = h.roomTypes.filter(fits);
+                    const approved = nightRates[selection.day]?.[h.id];
+                    const guide = nightGuideRates?.[selection.day]?.[h.id];
+                    const room =
+                      suitable.find((r) => approved?.[r.id] != null) ??
+                      suitable.find((r) => guide?.[r.id] != null) ??
+                      suitable[0];
+                    if (!room) return [];
+                    return (
+                      <button
+                        className="td-option"
+                        key={h.id}
+                        aria-pressed={selectedHotel?.id === h.id}
+                        onClick={() => changeSelection(h.id, room.id)}
+                      >
+                        <HotelPhoto id={h.id} name={h.name} />
+                        <div>
+                          <h3>{h.name}</h3>
+                          <p>{m.levels[h.level].description}</p>
+                          <small>
+                            {roomPrice(selection.day, h.id, room.id)}
+                          </small>
+                        </div>
+                      </button>
+                    );
+                  })
               : selectedHotel?.roomTypes.map((r) => {
-                  const enough =
-                    r.maxOccupancy === null ||
-                    r.maxOccupancy * trip.rooms >=
-                      trip.group.adults + trip.group.children.length;
+                  const enough = fits(r);
                   return (
                     <button
                       className="td-option"
@@ -746,7 +800,6 @@ export default function Plan() {
                       <HotelPhoto
                         id={selectedHotel.id}
                         name={selectedHotel.name}
-                        city={selectedHotel.location}
                       />
                       <div>
                         <h3>{r.name}</h3>
@@ -756,15 +809,7 @@ export default function Plan() {
                             : `${m.maxOccupancy}: ${r.maxOccupancy}`}
                         </p>
                         <small>
-                          {nightRates[selection.day]?.[selectedHotel.id]?.[
-                            r.id
-                          ] != null
-                            ? pkr(
-                                nightRates[selection.day][selectedHotel.id][
-                                  r.id
-                                ]!,
-                              )
-                            : m.onRequest}
+                          {roomPrice(selection.day, selectedHotel.id, r.id)}
                         </small>
                         {!enough && (
                           <p className="td-field-error">{m.errors.capacity}</p>

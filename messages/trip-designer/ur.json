@@ -125,7 +125,7 @@
     },
     "executive": {
       "title": "Executive",
-      "description": "An elevated hotel category from the reference collection. Specific rooms, services and availability are confirmed individually."
+      "description": "Upgraded rooms and added comforts. Amenities vary by property."
     }
   },
   "photoPending": "Hotel photos to be confirmed",
@@ -133,9 +133,9 @@
   "transportModes": {
     "flight": "By air",
     "road": "By road",
-    "either": "Open to either"
+    "either": "Best available estimate"
   },
-  "transportHint": "A travel preference, not a confirmed flight or vehicle booking.",
+  "transportHint": "Road estimates use the selected city when rates and lead time allow. By air covers the ground package after arrival.",
   "reviewTitle": "A good journey starts with a good plan.",
   "reviewIntro": "Check your details. You can keep refining your draft after building it.",
   "edit": "Edit",
@@ -245,7 +245,8 @@
   "packages": {
     "weekend-escape": "Skardu Weekend Escape",
     "standard-skardu": "Standard Skardu",
-    "skardu-deosai": "Skardu + Deosai Adventure"
+    "skardu-deosai": "Skardu + Deosai Adventure",
+    "hunza-skardu-besham": "بشام کے راستے ہنزہ اور اسکردو"
   },
   "dayTitles": {
     "arrival": "Arrive, settle in, breathe",
@@ -255,7 +256,15 @@
     "deosai": "Wide skies over Deosai",
     "sheosar": "A moment at Sheosar Lake",
     "rest": "Skardu at your own pace",
-    "departure": "One last mountain morning"
+    "departure": "One last mountain morning",
+    "roadToJaglot": "اسلام آباد سے وادی سندھ",
+    "roadToSkardu": "دریائے سندھ کے ساتھ اسکردو تک",
+    "shigarDay": "وادی شگر میں ایک دن",
+    "roadToHunza": "اسکردو سے ہنزہ تک",
+    "karimabadDay": "کریم آباد اور التت",
+    "roadBackToJaglot": "شاہراہ قراقرم پر جنوب کی طرف",
+    "roadToIslamabad": "بشام کے راستے اسلام آباد واپسی",
+    "winterSightseeing": "Skardu at winter pace"
   },
   "highlights": {
     "arrival": "Settle in and explore Skardu at an easy pace.",
@@ -265,7 +274,15 @@
     "deosai": "Explore the Deosai Plains, subject to access and team confirmation.",
     "sheosar": "Visit Sheosar Lake when access and conditions allow.",
     "rest": "Keep the day open for relaxation or your interests.",
-    "departure": "Leave time for your onward journey and a relaxed check-out."
+    "departure": "Leave time for your onward journey and a relaxed check-out.",
+    "roadToJaglot": "اسلام آباد سے بشام کے راستے شاہراہ قراقرم پر سفر کریں اور جگلوٹ کے علاقے میں رات گزاریں۔",
+    "roadToSkardu": "دریائے سندھ کے ساتھ سفر کرتے ہوئے اسکردو پہنچیں اور ہوٹل میں قیام کریں۔",
+    "shigarDay": "وادی شگر، تاریخی قلعے اور گاؤں کی گلیوں کی سیر کریں۔",
+    "roadToHunza": "گلگت کے راستے کریم آباد جائیں اور سفر میں آرام کے لیے رکیں۔",
+    "karimabadDay": "کریم آباد، التت قلعے اور مقامی بازار کی سیر کریں۔",
+    "roadBackToJaglot": "ہنزہ سے جگلوٹ واپس آ کر رات گزاریں۔",
+    "roadToIslamabad": "صبح جلدی روانہ ہوں اور بشام کے راستے اسلام آباد واپس آئیں۔",
+    "winterSightseeing": "Explore Skardu’s town sights or visit lower-valley viewpoints when conditions allow."
   },
   "places": {
     "skardu": "Skardu",
@@ -273,7 +290,10 @@
     "kachura": "Upper Kachura Lake",
     "khaplu": "Khaplu Valley",
     "deosai": "Deosai Plains",
-    "sheosar": "Sheosar Lake"
+    "sheosar": "Sheosar Lake",
+    "jaglot": "جگلوٹ اور چلاس کا علاقہ",
+    "hunza": "وسطی ہنزہ",
+    "shigar": "وادی شگر"
   },
   "roomLabels": {
     "double": "Double / twin preference",
@@ -334,8 +354,8 @@
       "Set your group, adjust rooms and choose a transport layout that fits everyone.",
       "Everything in one place. Review your choices, then build your day-by-day draft."
     ],
-    "startDate": "Trip start date",
-    "dateHint": "Choose one start date. Your destination and duration will determine your end date.",
+    "startDate": "Itinerary start date",
+    "dateHint": "Choose the first day of the itinerary. Any road connection before or after it will appear in your estimate.",
     "datePending": "Choose a duration to calculate your return date.",
     "checking": "Checking trip options",
     "checkReady": "Trip planning options found",
@@ -345,9 +365,9 @@
     "checkOffline": "Trip options could not be loaded.",
     "checkOfflineHint": "Retry to check routes for this date.",
     "retryCheck": "Retry check",
-    "originHint": "Your starting city is a preference. Intercity tickets, transfers and the exact pickup point are confirmed separately.",
+    "originHint": "Choose your starting city for the road estimate. Airfares are separate.",
     "destination": "Destination",
-    "destinationHint": "Currently planning journeys around Skardu and the surrounding region.",
+    "destinationHint": "اپنے ابتدائی شہر اور تاریخ کے مطابق راستہ منتخب کریں۔",
     "destinations": {
       "skardu": {
         "title": "Skardu & Kachura",
@@ -360,6 +380,10 @@
       "deosai": {
         "title": "Skardu & Deosai",
         "description": "Open landscapes and high-altitude excursions, subject to access confirmation."
+      },
+      "hunza-skardu-besham": {
+        "title": "بشام کے راستے ہنزہ اور اسکردو",
+        "description": "اسلام آباد سے شاہراہ قراقرم کے راستے اسکردو اور ہنزہ کا آٹھ روزہ سفر۔"
       }
     },
     "duration": "Number of days",
@@ -403,7 +427,8 @@
       "destination": "Choose your destination.",
       "duration": "Choose a duration listed for this destination.",
       "transport": "Choose a transport layout that fits your group."
-    }
+    },
+    "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate."
   },
   "catalog": {
     "hotels": "Hotels",
@@ -489,12 +514,21 @@
     "checkAvailability": "Check availability",
     "refreshPrice": "Refresh trip price",
     "autoVehicle": "Choose for me",
-    "landEstimate": "This estimate covers your Skardu stay and local vehicle. Flights are separate.",
+    "landEstimate": "This estimate covers your Skardu stay and local vehicle. Travel to and from Skardu is separate.",
     "vehiclePending": "Vehicle availability, fuel and final prices are confirmed by Muruj.",
     "selectionUpdated": "Some saved room choices were unavailable or could not fit the group. Review the updated stays.",
     "destinationPhoto": "Destination photo",
     "planningPrice": "Package price estimate",
-    "planningPriceNote": "Budgeting only. Published room and comparable vehicle rates may change. Fuel and tolls are excluded from market vehicle rates. Muruj confirms the final price and availability."
+    "planningPriceNote": "شائع شدہ نرخوں پر مبنی تخمینہ۔ حتمی قیمت اور دستیابی کی تصدیق مروج کرے گا۔ گاڑی کے نرخ میں ایندھن، ٹول اور دیگر اضافی اخراجات شامل نہیں۔",
+    "packageSubtotal": "Package subtotal",
+    "packageSubtotalScope": "Includes the priced package items. Selected extras are quoted separately.",
+    "roadTransport": "Road transport",
+    "roadDates": "Road travel dates",
+    "roadScope": "Includes the vehicle to and from {hub}. En-route hotel stays and driver allowances are separate.",
+    "hubEstimate": "Your package starts in {hub}. Travel to and from {hub} is separate.",
+    "roadLeadTime": "To include the road connection, choose an itinerary start date at least {days} days ahead.",
+    "winterAlternative": "Winter alternative while the Deosai road is closed.",
+    "offRoadIncluded": "Estimated 4×4 excursion charges included:"
   },
   "hotelStay": {
     "back": "ہوٹلز پر واپس جائیں",
@@ -515,7 +549,9 @@
     "checking": "قیمتیں دیکھی جا رہی ہیں...",
     "travelers": "مہمان",
     "availability": "دستیابی کی تصدیق ہماری ٹیم کرے گی۔",
-    "contact": "اس قیام کے بارے میں پوچھیں"
+    "contact": "اس قیام کے بارے میں پوچھیں",
+    "guideTotal": "Stay budget estimate",
+    "guideNote": "Based on the property's published nightly rate. Confirm the final price and availability with Muruj."
   },
   "bookingDetails": {
     "scopeLabel": "Package inclusions and exclusions",
