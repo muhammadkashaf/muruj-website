@@ -7,7 +7,10 @@ const operations = new Map([
   ["trip-requests", "POST"],
 ]);
 const error = (message: string, status: number) =>
-  Response.json({ message }, { status });
+  Response.json(
+    { message },
+    { status, headers: { "cache-control": "no-store" } },
+  );
 
 async function forward(
   request: NextRequest,
@@ -25,15 +28,19 @@ async function forward(
     (parts.length !== 1 || operations.get(operation) !== request.method)
   )
     return error("Not found.", 404);
-  const api =
-    process.env.TRIP_API_BASE_URL ??
-    (process.env.NODE_ENV === "development"
-      ? "http://127.0.0.1:4010"
-      : undefined);
-  if (!api) return error("Trip Designer is temporarily unavailable.", 503);
-  const endpoint = "/v1/" + parts.join("/");
+  const apiBase = process.env.TRIP_API_BASE_URL?.trim();
+  if (!apiBase) return error("Trip Designer is temporarily unavailable.", 503);
   try {
-    const url = new URL(endpoint, api);
+    const url = new URL(apiBase);
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      return error("Trip Designer is temporarily unavailable.", 503);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/${parts.join("/")}`;
     for (const key of [
       "date",
       "city",
@@ -48,7 +55,9 @@ async function forward(
       const value = request.nextUrl.searchParams.get(key);
       if (value !== null) url.searchParams.set(key, value);
     }
-    const headers = new Headers();
+    const headers = new Headers({
+      accept: "application/json, application/problem+json",
+    });
     const id = request.headers.get("idempotency-key");
     if (id) headers.set("idempotency-key", id);
     for (const key of ["if-match", "authorization", "x-share-proof"]) {
@@ -81,20 +90,27 @@ async function forward(
       headers,
       body,
       redirect: "error",
-      signal: AbortSignal.timeout(9500),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(25000)]),
       cache: "no-store",
     });
-    if (upstream.status >= 500)
-      return error("Trip Designer is temporarily unavailable.", 503);
     const type = upstream.headers.get("content-type") ?? "";
-    if (!/^application\/(json|problem\+json)\b/.test(type))
+    if (
+      !/^application\/(json|problem\+json)\b/i.test(type) ||
+      (upstream.status >= 500 &&
+        !(
+          upstream.status === 503 && /^application\/problem\+json\b/i.test(type)
+        ))
+    )
       return error("Trip Designer is temporarily unavailable.", 503);
+    const responseHeaders = new Headers({
+      "content-type": type,
+      "cache-control": "no-store",
+    });
+    const retryAfter = upstream.headers.get("retry-after");
+    if (retryAfter) responseHeaders.set("retry-after", retryAfter);
     return new Response(upstream.body, {
       status: upstream.status,
-      headers: {
-        "content-type": type,
-        "cache-control": "no-store",
-      },
+      headers: responseHeaders,
     });
   } catch {
     return error("Trip Designer is temporarily unavailable.", 503);

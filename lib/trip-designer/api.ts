@@ -106,12 +106,14 @@ export class TripApiError extends Error {
 }
 export async function tripApi<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/trips/" + path, init);
-  const result = await response.json();
-  if (!response.ok)
-    throw new TripApiError(
-      response.status,
-      result.message ?? "Trip Designer is temporarily unavailable.",
-    );
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) {
+    const message =
+      typeof result?.message === "string"
+        ? result.message
+        : "Trip Designer is temporarily unavailable.";
+    throw new TripApiError(response.ok ? 502 : response.status, message);
+  }
   return result as T;
 }
 export function getOptions(date: string, city: string, signal?: AbortSignal) {
