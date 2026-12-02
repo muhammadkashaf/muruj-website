@@ -49,6 +49,8 @@ describe("Trip Designer draft", () => {
     expect(next.rooms).toBe(2);
     expect(next.hotelSelections).toEqual([]);
     expect(next.vehicleId).toBeUndefined();
-    expect(validateStep({ ...trip, ...next }, 5)).toEqual([]);
+    expect(validateStep({ ...trip, ...next }, 5)).toContain(
+      "Select a vehicle for your trip.",
+    );
   });
 });

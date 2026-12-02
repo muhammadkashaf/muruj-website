@@ -426,9 +426,14 @@
       "start": "Choose a trip start date.",
       "destination": "Choose your destination.",
       "duration": "Choose a duration listed for this destination.",
-      "transport": "Choose a transport layout that fits your group."
+      "transport": "Select how you would like to travel.",
+      "hotel": "Select a hotel category.",
+      "adults": "Add at least one adult.",
+      "group": "Select who you are travelling with.",
+      "vehicle": "Select a vehicle for your trip."
     },
-    "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate."
+    "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate.",
+    "chooseVehicle": "Select transport"
   },
   "catalog": {
     "hotels": "Hotels",

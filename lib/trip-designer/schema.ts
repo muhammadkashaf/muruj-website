@@ -81,6 +81,10 @@ const tripFields = object({
   ),
 });
 export const draftSchema = extend(tripFields, {
+  hotelLevel: union([literal(""), tripFields.shape.hotelLevel]),
+  groupType: union([literal(""), tripFields.shape.groupType]),
+  transportMode: union([literal(""), tripFields.shape.transportMode]),
+  rooms: integer(0, 30),
   departureCity: boundedString(80),
   dates: object({
     start: union([literal(""), isoDate]),
@@ -88,10 +92,11 @@ export const draftSchema = extend(tripFields, {
     flexible: boolean(),
   }),
   group: object({
-    adults: integer(1, 30),
+    adults: integer(0, 30),
     children: array(object({ age: integer(-1, 17) })).check(maxLength(20)),
   }),
 });
+export type DraftTrip = Infer<typeof draftSchema>;
 export const tripSchema = tripFields.check(
   superRefine<Infer<typeof tripFields>>((v, ctx) => {
     const n = nightsBetween(v.dates.start, v.dates.end);
@@ -166,8 +171,17 @@ export const emptyTrip: Trip = {
   hotelSelections: [],
   addOns: [],
 };
+export const emptyDraft: DraftTrip = {
+  ...emptyTrip,
+  group: { adults: 0, children: [] },
+  rooms: 0,
+  groupType: "",
+  hotelLevel: "",
+  transportMode: "",
+  interests: [],
+};
 
-export function validateStep(trip: Trip, step: number): string[] {
+export function validateStep(trip: DraftTrip, step: number): string[] {
   if (step === 0)
     return !trip.dates.start
       ? [en.flow.errors.start]
@@ -182,8 +196,13 @@ export function validateStep(trip: Trip, step: number): string[] {
       trip.durationNights === nightsBetween(trip.dates.start, trip.dates.end)
       ? []
       : [en.flow.errors.duration];
+  if (step === 4) return trip.hotelLevel ? [] : [en.flow.errors.hotel];
   if (step === 5)
     return [
+      trip.group.adults < 1 ? en.flow.errors.adults : "",
+      !trip.groupType ? en.flow.errors.group : "",
+      !trip.transportMode ? en.flow.errors.transport : "",
+      !trip.vehicleId ? en.flow.errors.vehicle : "",
       trip.group.children.some((c) => c.age < 0 || c.age > 17)
         ? en.errors.children
         : "",

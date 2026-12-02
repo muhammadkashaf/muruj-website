@@ -138,6 +138,10 @@
   color: var(--td-muted);
   line-height: 1.8;
 }
+.td-wizard-seven [hidden] {
+  display: none !important;
+}
+
 .td-wizard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 328px;
@@ -3361,4 +3365,58 @@
 @media (max-width: 850px) {
   .td-stay-grid { grid-template-columns: minmax(0, 1fr); }
   .td-stay-booking { grid-row: 2; }
+}
+
+/* Keep trip controls within the available width on small screens. */
+.td-wizard-main,
+.td-wizard-main fieldset,
+.td-wizard-main .td-field,
+.td-price-column {
+  min-width: 0;
+}
+.td-wizard-seven .td-seven-steps button:disabled {
+  opacity: 0.6;
+}
+.td-wizard-seven .td-calendar {
+  width: 100%;
+  max-width: 420px;
+  margin-inline: 0;
+}
+.td-wizard-seven .td-calendar-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.td-stay-heading h1,
+.td-plan-heading h1,
+.td-hotel-card-body h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .td-resume {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px;
+  }
+  .td-resume > button { width: 100%; }
+  .td-wizard-seven .td-wizard-actions {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .td-wizard-seven .td-wizard-actions > div {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+  .td-wizard-seven .td-validation { max-width: 100%; }
+  .td-wizard-seven .td-room-panel,
+  .td-wizard-seven .td-counter-row > div:first-child { min-width: 0; }
+  .td-root input,
+  .td-root select,
+  .td-root textarea { font-size: 16px; }
+  .td-root .td-header-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 14px;
+  }
+  .td-stay-dates { grid-template-columns: minmax(0, 1fr); }
+  .td-root .td-sheet { max-width: 100vw; }
 }

@@ -26,15 +26,18 @@ import {
 import {
   displayDate,
   draftSchema,
-  emptyTrip,
+  emptyDraft,
   nightsBetween,
   tripSchema,
   validateStep,
   type Trip,
+  type DraftTrip,
 } from "@/lib/trip-designer/schema";
 import {
   DRAFT_KEY,
+  hasDraftProgress,
   LEGACY_DRAFT_KEY,
+  resumeDraftStep,
   decodeTrip,
   planPath,
 } from "@/lib/trip-designer/state";
@@ -51,12 +54,12 @@ export default function Wizard() {
   const f = m.flow;
   const router = useRouter();
   const params = useSearchParams();
-  const [trip, setTrip] = useState<Trip>(emptyTrip);
+  const [trip, setTrip] = useState<DraftTrip>(emptyDraft);
   const [step, setStep] = useState(0);
   const [catalog, setCatalog] = useState<Options | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [ready, setReady] = useState(false);
-  const [saved, setSaved] = useState<Trip | null>(null);
+  const [saved, setSaved] = useState<DraftTrip | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +71,32 @@ export default function Wizard() {
   const errorRef = useRef<HTMLDivElement>(null);
   const building = useRef(false);
   const resumeStep = useRef(0);
+  const dateField = useRef<HTMLFieldSetElement>(null);
+  const dateTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!calendar) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof Element) ||
+        !dateField.current?.contains(target) ||
+        !target.closest(".td-calendar, .td-date-trigger")
+      )
+        setCalendar(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setCalendar(false);
+        dateTrigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [calendar]);
   useEffect(() => {
     if (ready) return;
     const controller = new AbortController();
@@ -86,7 +115,7 @@ export default function Wizard() {
     else if (catalog.templates.some((p) => p.id === requested)) {
       const initial = normalizeSavedTrip(
         {
-          ...emptyTrip,
+          ...emptyDraft,
           templateId: requested as Trip["templateId"],
         },
         catalog,
@@ -147,7 +176,7 @@ export default function Wizard() {
       requestedStep >= 0 &&
       requestedStep < 7
     )
-      setStep(requestedStep);
+      setStep(resumeDraftStep(shared ?? emptyDraft, requestedStep));
     if (!shared && !requested) {
       try {
         const value =
@@ -156,13 +185,18 @@ export default function Wizard() {
         if (value) {
           const draft = JSON.parse(value);
           const parsed = draftSchema.safeParse(draft.trip);
-          if ((draft.version === 1 || draft.version === 2) && parsed.success) {
-            setSaved(normalizeSavedTrip(parsed.data, catalog));
+          if (
+            (draft.version === 1 || draft.version === 2) &&
+            parsed.success &&
+            hasDraftProgress(parsed.data)
+          ) {
+            const restored = normalizeSavedTrip(parsed.data, catalog);
+            setSaved(restored);
             const previous = Number.isInteger(draft.step) ? draft.step : 0;
-            resumeStep.current =
-              draft.version === 1
-                ? ([0, 5, 2, 4, 6][previous] ?? 0)
-                : Math.min(6, Math.max(0, previous));
+            resumeStep.current = resumeDraftStep(
+              restored,
+              draft.version === 1 ? ([0, 5, 2, 4, 6][previous] ?? 0) : previous,
+            );
           }
         }
       } catch {
@@ -177,10 +211,16 @@ export default function Wizard() {
   useEffect(() => {
     if (!ready || saved) return;
     try {
+      if (!hasDraftProgress(trip)) {
+        localStorage.removeItem(DRAFT_KEY);
+        localStorage.removeItem(LEGACY_DRAFT_KEY);
+        return;
+      }
       localStorage.setItem(
         DRAFT_KEY,
         JSON.stringify({ version: 2, trip, step }),
       );
+      localStorage.removeItem(LEGACY_DRAFT_KEY);
     } catch {
       setSaveError(true);
     }
@@ -212,7 +252,7 @@ export default function Wizard() {
       !ready ||
       !startDate ||
       validateStep(
-        { ...emptyTrip, dates: { ...emptyTrip.dates, start: startDate } },
+        { ...emptyDraft, dates: { ...emptyDraft.dates, start: startDate } },
         0,
       ).length
     ) {
@@ -233,7 +273,7 @@ export default function Wizard() {
       });
     return () => controller.abort();
   }, [ready, startDate, departureCity, checkKey, checkRetry]);
-  function update(patch: Partial<Trip>) {
+  function update(patch: Partial<DraftTrip>) {
     setTrip((t) => ({ ...t, ...patch }));
     setError("");
     setNotice("");
@@ -300,17 +340,18 @@ export default function Wizard() {
     {
       icon: BedDouble,
       title: f.steps[4],
-      body: m.levels[trip.hotelLevel].title,
+      body: trip.hotelLevel ? m.levels[trip.hotelLevel].title : m.notSet,
       step: 4,
     },
     {
       icon: Users,
       title: f.steps[5],
-      body: `${trip.group.adults} ${trip.group.adults === 1 ? m.adultOne : m.adults.toLowerCase()} / ${trip.group.children.length} ${trip.group.children.length === 1 ? m.flow.childOne : m.children.toLowerCase()}${trip.group.children.length ? ` (${trip.group.children.map((c) => c.age).join(", ")})` : ""} / ${trip.rooms} ${trip.rooms === 1 ? m.roomOne : m.rooms.toLowerCase()} / ${vehicleChoices.find((v) => v.id === trip.vehicleId)?.label ?? m.onRequest} / ${m.transportModes[trip.transportMode]}`,
+      body: `${trip.group.adults} ${m.adults} / ${trip.group.children.length} ${m.children} / ${trip.rooms} ${m.rooms} / ${vehicleChoices.find((v) => v.id === trip.vehicleId)?.label ?? m.notSet} / ${trip.transportMode ? m.transportModes[trip.transportMode] : m.notSet}`,
       step: 5,
     },
   ];
   function visit(target: number) {
+    setCalendar(false);
     const missing = Array.from({ length: target }, (_, i) => i).find(
       (i) => validateStep(trip, i).length,
     );
@@ -410,6 +451,9 @@ export default function Wizard() {
               setTrip(saved);
               setStep(resumeStep.current);
               setSaved(null);
+              setCalendar(false);
+              setError("");
+              setNotice("");
               track("resume_used");
             }}
           >
@@ -418,9 +462,21 @@ export default function Wizard() {
           <button
             className="td-text-button"
             onClick={() => {
+              try {
+                localStorage.removeItem(DRAFT_KEY);
+                localStorage.removeItem(LEGACY_DRAFT_KEY);
+                setSaveError(false);
+              } catch {
+                setSaveError(true);
+              }
               setSaved(null);
-              setTrip(emptyTrip);
+              setTrip(emptyDraft);
               setStep(0);
+              setCalendar(false);
+              setError("");
+              setNotice("");
+              setDateCheck("idle");
+              setCheckedFor("");
             }}
           >
             {m.startFresh}
@@ -432,12 +488,23 @@ export default function Wizard() {
           {m.saveUnavailable}
         </p>
       )}
-      <nav className="td-steps td-seven-steps" aria-label={m.name}>
+      <nav
+        className="td-steps td-seven-steps"
+        aria-label={m.name}
+        hidden={!!saved}
+      >
         {f.steps.map((label, i) => (
           <button
             key={label}
             type="button"
             data-complete={i < step}
+            disabled={
+              generating ||
+              (i > step &&
+                Array.from({ length: i }, (_, index) => index).some(
+                  (index) => validateStep(trip, index).length > 0,
+                ))
+            }
             aria-current={step === i ? "step" : undefined}
             onClick={() => visit(i)}
           >
@@ -446,7 +513,7 @@ export default function Wizard() {
           </button>
         ))}
       </nav>
-      <div className="td-wizard-grid">
+      <div className="td-wizard-grid" hidden={!!saved}>
         <div className="td-wizard-main">
           <div className="td-progress" aria-hidden="true">
             <span style={{ width: `${((step + 1) / 7) * 100}%` }} />
@@ -480,6 +547,7 @@ export default function Wizard() {
               {step === 0 && (
                 <>
                   <fieldset
+                    ref={dateField}
                     aria-describedby={
                       error ? "trip-error-summary" : "date-description"
                     }
@@ -488,6 +556,7 @@ export default function Wizard() {
                     <button
                       type="button"
                       className="td-date-trigger"
+                      ref={dateTrigger}
                       aria-expanded={calendar}
                       aria-invalid={!!error}
                       onClick={() => setCalendar(!calendar)}
@@ -509,7 +578,7 @@ export default function Wizard() {
                         single
                         start={trip.dates.start}
                         end=""
-                        onChange={(start) =>
+                        onChange={(start) => {
                           update({
                             dates: {
                               ...trip.dates,
@@ -519,8 +588,10 @@ export default function Wizard() {
                                 : "",
                             },
                             hotelSelections: [],
-                          })
-                        }
+                          });
+                          setCalendar(false);
+                          dateTrigger.current?.focus();
+                        }}
                       />
                     )}
                   </fieldset>
@@ -667,11 +738,7 @@ export default function Wizard() {
                             if (trip.destinationId === destination.id) return;
                             update({
                               destinationId: destination.id,
-                              transportMode:
-                                destination.transportMode ??
-                                (selectedDestination?.transportMode
-                                  ? "either"
-                                  : trip.transportMode),
+                              transportMode: "",
                               vehicleId: undefined,
                               durationNights: undefined,
                               templateId: "custom",
@@ -885,7 +952,7 @@ export default function Wizard() {
                       <Counter
                         label={m.adults}
                         hint={m.adultHint}
-                        min={1}
+                        min={0}
                         value={trip.group.adults}
                         onChange={(adults) =>
                           update(
@@ -988,16 +1055,22 @@ export default function Wizard() {
                   </fieldset>
                   <fieldset>
                     <legend>{m.transport}</legend>
-                    {selectedDestination?.transportMode ? (
+                    {selectedDestination?.transportMode && (
                       <p className="td-small">{f.roadTripHint}</p>
-                    ) : (
-                      <>
-                        <div className="td-chips">
-                          {(
-                            Object.keys(
-                              m.transportModes,
-                            ) as Trip["transportMode"][]
-                          ).map((mode) => (
+                    )}
+                    <>
+                      <div className="td-chips">
+                        {(
+                          Object.keys(
+                            m.transportModes,
+                          ) as Trip["transportMode"][]
+                        )
+                          .filter(
+                            (mode) =>
+                              !selectedDestination?.transportMode ||
+                              mode === selectedDestination.transportMode,
+                          )
+                          .map((mode) => (
                             <button
                               type="button"
                               key={mode}
@@ -1007,10 +1080,9 @@ export default function Wizard() {
                               {m.transportModes[mode]}
                             </button>
                           ))}
-                        </div>
-                        <p className="td-small">{m.transportHint}</p>
-                      </>
-                    )}
+                      </div>
+                      <p className="td-small">{m.transportHint}</p>
+                    </>
                   </fieldset>
                   <label className="td-field">
                     {m.vehicle}
@@ -1020,7 +1092,9 @@ export default function Wizard() {
                         update({ vehicleId: e.target.value || undefined })
                       }
                     >
-                      <option value="">{m.catalog.autoVehicle}</option>
+                      <option value="" disabled>
+                        {f.chooseVehicle}
+                      </option>
                       {vehicleChoices.map((v) => (
                         <option value={v.id} key={v.id}>
                           {v.label} ({v.capacity} seats)

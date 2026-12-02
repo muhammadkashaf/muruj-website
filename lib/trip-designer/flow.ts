@@ -1,5 +1,5 @@
 import type { Options } from "./api";
-import type { Trip } from "./schema";
+import type { DraftTrip, Trip } from "./schema";
 
 export const suggestedRooms = (guests: number) =>
   Math.max(1, Math.ceil(guests / 4));
@@ -22,7 +22,7 @@ export function durationOptions(
   );
 }
 export function roomGroupUpdate(
-  trip: Trip,
+  trip: DraftTrip,
   group: Trip["group"],
 ): Partial<Trip> {
   const guests = group.adults + group.children.length;
@@ -34,22 +34,21 @@ export function roomGroupUpdate(
     transportPreference: undefined,
   };
 }
-export function normalizeSavedTrip(
-  trip: Trip,
+export function normalizeSavedTrip<T extends DraftTrip>(
+  trip: T,
   catalog: Options | null = null,
-): Trip {
+): T {
   const nights = Math.round(
     (Date.parse(trip.dates.end) - Date.parse(trip.dates.start)) / 86400000,
   );
   const destination = trip.destinationId
     ? catalog?.destinations.find(({ id }) => id === trip.destinationId)
-    : (catalog?.destinations.find(({ templates }) =>
+    : catalog?.destinations.find(({ templates }) =>
         templates.some((id) => id === trip.templateId),
-      ) ?? catalog?.destinations[0]);
+      );
   return {
     ...trip,
     destinationId: trip.destinationId ?? destination?.id,
-    transportMode: destination?.transportMode ?? trip.transportMode,
     durationNights: trip.durationNights ?? (nights > 0 ? nights : undefined),
   };
 }

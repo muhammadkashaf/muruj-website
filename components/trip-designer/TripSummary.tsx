@@ -3,7 +3,7 @@ import { CalendarDays, MapPin, Users, BedDouble } from "lucide-react";
 import {
   displayDate,
   nightsBetween,
-  type Trip,
+  type DraftTrip,
 } from "@/lib/trip-designer/schema";
 import { useMessages } from "./Messages";
 import { Photo } from "./Primitives";
@@ -11,7 +11,7 @@ export function TripSummary({
   trip,
   photo,
 }: {
-  trip: Trip;
+  trip: DraftTrip;
   photo?: string | null;
 }) {
   const { m } = useMessages();
@@ -29,7 +29,7 @@ export function TripSummary({
         <h2>
           {trip.destinationId
             ? m.flow.destinations[trip.destinationId].title
-            : m.places.skardu}
+            : m.soFar}
         </h2>
         <p>{m.summaryIntro}</p>
         <dl>
@@ -75,7 +75,7 @@ export function TripSummary({
               {m.groupType}
             </dt>
             <dd>
-              {trip.group.adults}{" "}
+              {trip.group.adults || m.notSet}{" "}
               {trip.group.adults === 1 ? m.adultOne : m.adults.toLowerCase()}
               {trip.group.children.length > 0 &&
                 `, ${trip.group.children.length} ${trip.group.children.length === 1 ? m.flow.childOne : m.children.toLowerCase()}`}
@@ -87,7 +87,8 @@ export function TripSummary({
               {m.hotelLevel}
             </dt>
             <dd>
-              {m.levels[trip.hotelLevel].title} · {trip.rooms}{" "}
+              {trip.hotelLevel ? m.levels[trip.hotelLevel].title : m.notSet} ·{" "}
+              {trip.rooms || m.notSet}{" "}
               {trip.rooms === 1 ? m.roomOne : m.rooms.toLowerCase()}
             </dd>
           </div>

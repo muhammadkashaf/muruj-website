@@ -169,7 +169,7 @@
     "returnDate": "Return date",
     "routeTemplate": "Starting itinerary",
     "durationReset": "Destination changed. Choose a new duration; your other preferences are kept.",
-    "roomsHint": "Suggested at up to 4 guests per room: 1-4 guests = 1 room, 5-8 = 2. Choose more rooms for extra space. Actual room occupancy is confirmed by the team.",
+    "roomsHint": "Choose the number of rooms for your stay.",
     "roomMinimum": "Minimum rooms for your group",
     "transportLayout": "Transport layout",
     "transportNote": "Choose a group layout for planning. These are not confirmed vehicle models or fleet availability.",
@@ -201,9 +201,14 @@
       "start": "Choose a trip start date.",
       "destination": "Choose your destination.",
       "duration": "Choose a duration listed for this destination.",
-      "transport": "Choose a transport layout that fits your group."
+      "transport": "Select how you would like to travel.",
+      "hotel": "Select a hotel category.",
+      "adults": "Add at least one adult.",
+      "group": "Select who you are travelling with.",
+      "vehicle": "Select a vehicle for your trip."
     },
-    "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate."
+    "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate.",
+    "chooseVehicle": "Select transport"
   },
   "placePhotoPending": "Photo to be confirmed",
   "honeypot": "Website",
