@@ -6,6 +6,8 @@ The wizard, hotel directory, stay prices, trip estimates and enquiries use the M
 
 For local backend development, start `../muruj-trip-designer-api` and use its loopback address as `TRIP_API_BASE_URL`. Set `NEXT_PUBLIC_TRIP_TURNSTILE_SITE_KEY` at website build time for AWS enquiries. Keep the matching Turnstile secret in the API's AWS configuration. Git ignores local `.env*` files. Trip Designer images live in `public/images`, with their mappings in `config/trip-images.ts`.
 
+On Amplify Hosting, set `TRIP_API_BASE_URL` for the deployed branch. The repository's `amplify.yml` writes that variable into the build's `.env.production` so Next.js can read it at runtime. Apply changes to the environment or build spec with a new branch build. Browser requests use `/api/trips`, and the server forwards them to the configured backend.
+
 ## Getting Started
 
 First, run the development server:

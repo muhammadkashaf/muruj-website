@@ -1,0 +1,20 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --cache .npm --prefer-offline
+    build:
+      commands:
+        - |
+          : "${TRIP_API_BASE_URL:?Set TRIP_API_BASE_URL in Amplify Hosting environment variables}"
+          printf 'TRIP_API_BASE_URL=%s\n' "$TRIP_API_BASE_URL" > .env.production
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .npm/**/*
+      - .next/cache/**/*
