@@ -32,6 +32,16 @@ export function destinationPhoto(id?: DestinationId) {
   return id ? placePhotos[id] : placePhotos.skardu;
 }
 
+// Only assign a photograph when it depicts the named stop.
+export const itineraryStopPhotos: Record<string, string | undefined> = {
+  ...placePhotos,
+  altit: placePhotos.hunza,
+  "khaplu-valley": placePhotos.khaplu,
+  "shigar-valley": placePhotos.shigar,
+  junction: placePhotos.jaglot,
+  gilgit: "/images/gilgit-valley.webp",
+};
+
 export const tripImages: TripImage[] = [
   {
     id: "sis-jaglot-exterior",

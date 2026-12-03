@@ -155,9 +155,20 @@ export default function SharedTrip() {
             {trip.plan.days.map((day, index) => (
               <li key={index} className="td-work-card">
                 <h2>
-                  Day {index + 1} · {m.dayTitles[day.title]}
+                  Day {index + 1} · {day.routeTitle || m.dayTitles[day.title]}
                 </h2>
-                <p>{day.places.map((place) => m.places[place]).join(" · ")}</p>
+                {day.activities?.length ? (
+                  <ul className="td-day-activities">
+                    {day.activities.map((activity, activityIndex) => (
+                      <li key={activityIndex}>{activity}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <p>
+                  {day.stops?.length
+                    ? day.stops.map((stop) => stop.name).join(" · ")
+                    : day.places.map((place) => m.places[place]).join(" · ")}
+                </p>
                 {day.note && <p>{day.note}</p>}
                 {day.stay && (
                   <p>

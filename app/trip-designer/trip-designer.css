@@ -1972,6 +1972,25 @@
   position: relative;
 }
 .td-root .td-plan .td-place-grid { gap: 10px; }
+.td-day-activities {
+  margin-block: 20px;
+  padding-inline-start: 20px;
+  color: var(--forest-muted);
+  font-size: .9375rem;
+  line-height: 1.75;
+}
+.td-day-activities li { padding-inline-start: 3px; margin-block: 5px; }
+.td-day-activities li::marker { color: var(--forest); font-size: .75em; }
+.td-root .td-plan .td-place > .td-stop-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  align-self: stretch;
+  min-height: 64px;
+  padding: 0;
+  color: var(--forest);
+  background: var(--mist);
+}
 .td-root .td-plan .td-place {
   display: flex;
   align-items: center;

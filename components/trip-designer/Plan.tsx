@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { destinationPhoto, placePhotos } from "@/config/trip-images";
+import { destinationPhoto, itineraryStopPhotos } from "@/config/trip-images";
 import type { RoomType } from "@/config/catalog";
 import { useEffect, useState } from "react";
 import {
@@ -349,7 +349,7 @@ export default function Plan() {
                           {" · "}
                           {displayDate(addNights(trip.dates.start, i))}
                         </small>
-                        {m.dayTitles[day.title]}
+                        {day.routeTitle || m.dayTitles[day.title]}
                       </span>
                       <ChevronDown size={18} />
                     </button>
@@ -374,25 +374,47 @@ export default function Plan() {
                             </span>
                           )}
                         </div>
-                        {day.highlights.map((h) => (
-                          <p className="td-day-description" key={h}>
-                            {m.highlights[h]}
-                          </p>
-                        ))}
+                        <ul className="td-day-activities">
+                          {(day.activities?.length
+                            ? day.activities
+                            : day.highlights.map((h) => m.highlights[h])
+                          ).map((activity, index) => (
+                            <li key={index}>{activity}</li>
+                          ))}
+                        </ul>
+                        {day.note && (
+                          <p className="td-day-description">{day.note}</p>
+                        )}
                         {day.seasonalReplacement && (
                           <p className="td-small">
                             {m.catalog.winterAlternative}
                           </p>
                         )}
                         <div className="td-place-grid">
-                          {day.places.map((place) => (
-                            <div className="td-place" key={place}>
-                              <Photo
-                                src={placePhotos[place]}
-                                place
-                                alt={m.places[place]}
-                              />
-                              <span>{m.places[place]}</span>
+                          {(day.stops?.length
+                            ? day.stops
+                            : day.places.map((id) => ({
+                                id,
+                                name: m.places[id],
+                              }))
+                          ).map((stop) => (
+                            <div className="td-place" key={stop.id}>
+                              {itineraryStopPhotos[stop.id] ? (
+                                <Photo
+                                  src={itineraryStopPhotos[stop.id]}
+                                  place
+                                  alt={stop.name}
+                                  sizes="64px"
+                                />
+                              ) : (
+                                <span
+                                  className="td-stop-icon"
+                                  aria-hidden="true"
+                                >
+                                  <MapPin size={22} />
+                                </span>
+                              )}
+                              <span>{stop.name}</span>
                             </div>
                           ))}
                         </div>

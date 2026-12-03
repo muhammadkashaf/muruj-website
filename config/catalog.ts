@@ -10,6 +10,9 @@ export type Day = {
   places: PlaceId[];
   overnight: PlaceId | null;
   highlights: DayKey[];
+  routeTitle?: string;
+  activities?: string[];
+  stops?: { id: string; name: string }[];
   alternatives?: DayKey[];
   seasonalReplacement?: boolean;
   note?: string;
