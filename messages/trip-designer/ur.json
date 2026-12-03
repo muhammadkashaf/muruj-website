@@ -530,7 +530,9 @@
     "hubEstimate": "Your package starts in {hub}. Travel to and from {hub} is separate.",
     "roadLeadTime": "To include the road connection, choose an itinerary start date at least {days} days ahead.",
     "winterAlternative": "Winter alternative while the Deosai road is closed.",
-    "offRoadIncluded": "Estimated 4×4 excursion charges included:"
+    "offRoadIncluded": "Estimated 4×4 excursion charges included:",
+    "transferOptions": "Transfer options",
+    "optional": "Optional"
   },
   "hotelStay": {
     "back": "ہوٹلز پر واپس جائیں",

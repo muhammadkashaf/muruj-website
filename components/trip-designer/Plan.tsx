@@ -15,6 +15,7 @@ import {
   Printer,
   Send,
   BedDouble,
+  RefreshCw,
 } from "lucide-react";
 import { getQuote, type Quote } from "@/lib/trip-designer/api";
 import { displayDate, type Trip } from "@/lib/trip-designer/schema";
@@ -163,6 +164,16 @@ export default function Plan() {
     ? m.catalog.reserve
     : m.catalog.checkAvailability;
   const allOpen = openDays.length === plan.days.length;
+  function toggleAddon(id: Trip["addOns"][number], selected: boolean) {
+    if (!trip) return;
+    update({
+      ...trip,
+      addOns: selected
+        ? [...trip.addOns.filter((value) => value !== id), id]
+        : trip.addOns.filter((value) => value !== id),
+    });
+    track("addon_toggled", { id, selected });
+  }
   const changeSelection = (hotelId: string, roomTypeId: string) => {
     if (!selection) return;
     update({
@@ -409,30 +420,35 @@ export default function Plan() {
                           </div>
                         )}
                         {hotel && room && (
-                          <div className="td-hotel">
-                            <HotelPhoto id={hotel.id} name={hotel.name} />
-                            <div>
-                              <small>
-                                {m.overnight} · {m.places[hotel.location]}
-                              </small>
-                              <h4>
-                                <Link
-                                  href={`/trip-designer/hotels/${encodeURIComponent(hotel.id)}`}
-                                >
-                                  {hotel.name}
-                                </Link>
-                              </h4>
-                              <p>
-                                {room.name} · {trip.rooms}{" "}
-                                {trip.rooms === 1
-                                  ? m.roomOne
-                                  : m.rooms.toLowerCase()}
-                              </p>
-                              <p className="td-small">{m.hotelPending}</p>
+                          <>
+                            <p className="td-overnight-heading">
+                              <BedDouble size={16} />
+                              {m.overnight}
+                              <span>{m.places[hotel.location]}</span>
+                            </p>
+                            <div className="td-hotel">
+                              <HotelPhoto id={hotel.id} name={hotel.name} />
+                              <div className="td-hotel-info">
+                                <h4>
+                                  <Link
+                                    href={`/trip-designer/hotels/${encodeURIComponent(hotel.id)}`}
+                                  >
+                                    {hotel.name}
+                                  </Link>
+                                </h4>
+                                <small>{m.levels[hotel.level].title}</small>
+                                <p className="td-room-badge">
+                                  <BedDouble size={13} />
+                                  {room.name} · {trip.rooms}{" "}
+                                  {trip.rooms === 1
+                                    ? m.roomOne
+                                    : m.rooms.toLowerCase()}
+                                </p>
+                              </div>
                               <div className="td-hotel-actions">
                                 {hotelOptions.length > 1 && (
                                   <button
-                                    className="td-text-button"
+                                    className="td-hotel-action"
                                     onClick={() =>
                                       setSelection({
                                         day: number,
@@ -440,12 +456,13 @@ export default function Plan() {
                                       })
                                     }
                                   >
+                                    <RefreshCw size={14} />
                                     {m.changeHotel}
                                   </button>
                                 )}
                                 {hotel.roomTypes.length > 1 && (
                                   <button
-                                    className="td-text-button"
+                                    className="td-hotel-action"
                                     onClick={() =>
                                       setSelection({
                                         day: number,
@@ -453,12 +470,13 @@ export default function Plan() {
                                       })
                                     }
                                   >
+                                    <BedDouble size={14} />
                                     {m.changeRoom}
                                   </button>
                                 )}
                               </div>
                             </div>
-                          </div>
+                          </>
                         )}
                       </div>
                     </div>
@@ -470,34 +488,27 @@ export default function Plan() {
           <PackageInclusions />
           <section className="td-addons">
             <h2>{m.addOns}</h2>
-            {addOns.map((addon) => (
-              <label key={addon.id} className="td-addon">
-                <input
-                  type="checkbox"
-                  checked={trip.addOns.includes(addon.id)}
-                  onChange={(e) => {
-                    update({
-                      ...trip,
-                      addOns: e.target.checked
-                        ? [...trip.addOns, addon.id]
-                        : trip.addOns.filter((id) => id !== addon.id),
-                    });
-                    track("addon_toggled", {
-                      id: addon.id,
-                      selected: e.target.checked,
-                    });
-                  }}
-                />
-                <span>
-                  {m.addonLabels[addon.id]}
-                  <small>
-                    {addon.pricePkr == null
-                      ? m.onRequest
-                      : `+ ${pkr(addon.pricePkr)}`}
-                  </small>
-                </span>
-              </label>
-            ))}
+            {addOns
+              .filter((addon) => addon.id === "extra-night")
+              .map((addon) => (
+                <label key={addon.id} className="td-addon">
+                  <input
+                    type="checkbox"
+                    checked={trip.addOns.includes(addon.id)}
+                    onChange={(e) => {
+                      toggleAddon(addon.id, e.target.checked);
+                    }}
+                  />
+                  <span>
+                    {m.addonLabels[addon.id]}
+                    <small>
+                      {addon.pricePkr == null
+                        ? m.onRequest
+                        : `+ ${pkr(addon.pricePkr)}`}
+                    </small>
+                  </span>
+                </label>
+              ))}
           </section>
           {vehicles.length > 0 && (
             <SelectField
@@ -594,6 +605,37 @@ export default function Plan() {
           </div>
         </div>
         <aside className="td-price-column">
+          <section
+            className="td-transfer-options"
+            aria-labelledby="transfer-options-title"
+          >
+            <div className="td-transfer-heading">
+              <CarFront size={19} />
+              <h2 id="transfer-options-title">{m.catalog.transferOptions}</h2>
+              <span>{m.catalog.optional}</span>
+            </div>
+            {addOns
+              .filter(
+                (addon) => addon.id === "pickup" || addon.id === "dropoff",
+              )
+              .map((addon) => (
+                <label className="td-transfer-row" key={addon.id}>
+                  <input
+                    type="checkbox"
+                    checked={trip.addOns.includes(addon.id)}
+                    onChange={(event) =>
+                      toggleAddon(addon.id, event.target.checked)
+                    }
+                  />
+                  <span>{m.addonLabels[addon.id]}</span>
+                  <strong>
+                    {addon.pricePkr == null
+                      ? m.onRequest
+                      : `+ ${pkr(addon.pricePkr)}`}
+                  </strong>
+                </label>
+              ))}
+          </section>
           <div className="td-price-card">
             <span className="td-eyebrow">{priceLabel}</span>
             <h2>{m.estimateIntro}</h2>
