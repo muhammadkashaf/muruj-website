@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   BedDouble,
   CalendarDays,
+  CarFront,
   Check,
   CheckCircle2,
   Compass,
@@ -14,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { SelectField } from "./SelectField";
 import { destinationPhoto, hotelPhotos } from "@/config/trip-images";
 import { getOptions, getQuote, type Options } from "@/lib/trip-designer/api";
 import {
@@ -981,25 +983,20 @@ export default function Wizard() {
                       <p className="td-small">{m.transportHint}</p>
                     </>
                   </fieldset>
-                  <label className="td-field">
-                    {m.vehicle}
-                    <select
-                      value={trip.vehicleId ?? ""}
-                      onChange={(e) =>
-                        update({ vehicleId: e.target.value || undefined })
-                      }
-                    >
-                      <option value="" disabled>
-                        {f.chooseVehicle}
-                      </option>
-                      {vehicleChoices.map((v) => (
-                        <option value={v.id} key={v.id}>
-                          {v.label} ({v.capacity} seats)
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="td-small">{m.catalog.vehiclePending}</p>
+                  <SelectField
+                    label={m.vehicle}
+                    value={trip.vehicleId ?? ""}
+                    onChange={(value) => update({ vehicleId: value })}
+                    placeholder={f.chooseVehicle}
+                    hint={m.catalog.vehiclePending}
+                    icon={<CarFront size={21} />}
+                    required
+                    options={vehicleChoices.map((vehicle) => ({
+                      value: vehicle.id,
+                      label: vehicle.label,
+                      description: `${vehicle.capacity} ${f.seats}`,
+                    }))}
+                  />
                 </>
               )}
               {step === 6 && (

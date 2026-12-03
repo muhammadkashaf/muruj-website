@@ -208,7 +208,8 @@
       "vehicle": "Select a vehicle for your trip."
     },
     "roadTripHint": "This road itinerary starts and finishes in Islamabad. Any connection from your city is shown in the estimate.",
-    "chooseVehicle": "Select transport"
+    "chooseVehicle": "Select transport",
+    "seats": "seats"
   },
   "placePhotoPending": "Photo to be confirmed",
   "honeypot": "Website",

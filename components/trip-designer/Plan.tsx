@@ -6,6 +6,7 @@ import type { RoomType } from "@/config/catalog";
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
+  CarFront,
   Check,
   ChevronDown,
   Clock3,
@@ -23,6 +24,7 @@ import { whatsappUrl } from "@/lib/trip-designer/whatsapp";
 import { useMessages } from "./Messages";
 import { Photo, Sheet, pkr } from "./Primitives";
 import { HotelPhoto } from "./HotelPhoto";
+import { SelectField } from "./SelectField";
 import { RequestSheet } from "./RequestSheet";
 import { PackageInclusions, TripBookingDetails } from "./TripBookingDetails";
 import { addNights, suggestedRooms } from "@/lib/trip-designer/flow";
@@ -514,32 +516,35 @@ export default function Plan() {
             ))}
           </section>
           {vehicles.length > 0 && (
-            <label className="td-field">
-              {m.vehicle}
-              <select
-                value={trip.vehicleId ?? ""}
-                onChange={(e) =>
-                  update({ ...trip, vehicleId: e.target.value || undefined })
-                }
-              >
-                <option value="">
-                  {selectedVehicle && !trip.vehicleId
-                    ? `${m.catalog.autoVehicle}: ${selectedVehicle.label}`
-                    : m.catalog.autoVehicle}
-                </option>
-                {vehicles
+            <SelectField
+              label={m.vehicle}
+              value={trip.vehicleId ?? ""}
+              onChange={(value) =>
+                update({ ...trip, vehicleId: value || undefined })
+              }
+              placeholder={m.flow.chooseVehicle}
+              icon={<CarFront size={21} />}
+              options={[
+                {
+                  value: "",
+                  label:
+                    selectedVehicle && !trip.vehicleId
+                      ? `${m.catalog.autoVehicle}: ${selectedVehicle.label}`
+                      : m.catalog.autoVehicle,
+                },
+                ...vehicles
                   .filter(
                     (v) =>
                       v.capacity >=
                       trip.group.adults + trip.group.children.length,
                   )
-                  .map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
+                  .map((vehicle) => ({
+                    value: vehicle.id,
+                    label: vehicle.label,
+                    description: `${vehicle.capacity} ${m.flow.seats}`,
+                  })),
+              ]}
+            />
           )}
           {estimate.transportPkr === null &&
             selectedVehicle?.publishedRatePkr != null && (
