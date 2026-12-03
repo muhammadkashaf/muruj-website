@@ -3039,16 +3039,10 @@
   color: var(--forest-muted);
   line-height: 1.8;
 }
-.td-source-note a,
-.td-reference-room-price ~ p a {
+.td-source-note a {
   color: var(--forest);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.td-reference-room-price {
-  font-weight: 600;
-  color: var(--forest) !important;
-  margin-block: 8px !important;
 }
 .td-photo-filters {
   display: flex;

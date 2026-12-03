@@ -429,22 +429,6 @@ export default function Plan() {
                                   : m.rooms.toLowerCase()}
                               </p>
                               <p className="td-small">{m.hotelPending}</p>
-                              <p className="td-reference-room-price">
-                                {roomPrice(number, hotel.id, room.id)}
-                              </p>
-                              {hotel.sourceUrl && (
-                                <p className="td-small">
-                                  {m.catalog.sourceChecked}{" "}
-                                  {displayDate(hotel.checkedOn ?? "")} ·{" "}
-                                  <a
-                                    href={hotel.sourceUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    {m.catalog.source}
-                                  </a>
-                                </p>
-                              )}
                               <div className="td-hotel-actions">
                                 {hotelOptions.length > 1 && (
                                   <button
