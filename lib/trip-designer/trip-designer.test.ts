@@ -9,7 +9,7 @@ import {
   type Trip,
 } from "./schema";
 import { decodeTrip, encodeTrip } from "./state";
-import { hasDraftProgress, resumeDraftStep } from "./state";
+import { resumeDraftStep } from "./state";
 const trip: Trip = {
   ...emptyTrip,
   departureCity: "Skardu",
@@ -34,12 +34,7 @@ describe("single source of truth", () => {
     expect(validateStep(emptyDraft, 5)).toHaveLength(5);
     expect(validateStep(trip, 5)).toEqual([]);
   });
-  it("offers resume only for meaningful changes and resumes at the first incomplete step", () => {
-    expect(hasDraftProgress(structuredClone(emptyTrip))).toBe(false);
-    expect(hasDraftProgress({ ...emptyTrip, departureCity: "Karachi" })).toBe(
-      true,
-    );
-    expect(hasDraftProgress(trip)).toBe(true);
+  it("opens shared trips at the first incomplete step", () => {
     expect(resumeDraftStep(emptyTrip, 6)).toBe(0);
     expect(resumeDraftStep({ ...emptyTrip, dates: trip.dates }, 5)).toBe(1);
     expect(resumeDraftStep({ ...trip, durationNights: 2 }, 6)).toBe(6);

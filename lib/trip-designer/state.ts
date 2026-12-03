@@ -1,18 +1,4 @@
-import {
-  emptyDraft,
-  emptyTrip,
-  tripSchema,
-  validateStep,
-  type DraftTrip,
-  type Trip,
-} from "./schema";
-export function hasDraftProgress(trip: DraftTrip) {
-  const differs = (initial: DraftTrip) =>
-    (Object.keys(trip) as (keyof DraftTrip)[]).some(
-      (key) => JSON.stringify(trip[key]) !== JSON.stringify(initial[key]),
-    );
-  return differs(emptyDraft) && differs(emptyTrip);
-}
+import { tripSchema, validateStep, type DraftTrip, type Trip } from "./schema";
 export function resumeDraftStep(trip: DraftTrip, step: number) {
   const target = Math.min(6, Math.max(0, step));
   for (let index = 0; index < target; index++) {
@@ -20,8 +6,6 @@ export function resumeDraftStep(trip: DraftTrip, step: number) {
   }
   return target;
 }
-export const DRAFT_KEY = "muruj-trip-designer:v2";
-export const LEGACY_DRAFT_KEY = "muruj-trip-designer:v1";
 // URL contains travel preferences only. Never put contact details, consent or tokens here.
 export function encodeTrip(trip: Trip) {
   return encodeURIComponent(JSON.stringify(trip));

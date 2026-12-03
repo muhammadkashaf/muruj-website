@@ -25,7 +25,6 @@ import {
 } from "@/lib/trip-designer/flow";
 import {
   displayDate,
-  draftSchema,
   emptyDraft,
   nightsBetween,
   tripSchema,
@@ -34,9 +33,6 @@ import {
   type DraftTrip,
 } from "@/lib/trip-designer/schema";
 import {
-  DRAFT_KEY,
-  hasDraftProgress,
-  LEGACY_DRAFT_KEY,
   resumeDraftStep,
   decodeTrip,
   planPath,
@@ -59,18 +55,15 @@ export default function Wizard() {
   const [catalog, setCatalog] = useState<Options | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [ready, setReady] = useState(false);
-  const [saved, setSaved] = useState<DraftTrip | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [saveError, setSaveError] = useState(false);
   const [dateCheck, setDateCheck] = useState<CheckState>("idle");
   const [checkRetry, setCheckRetry] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const building = useRef(false);
-  const resumeStep = useRef(0);
   const dateField = useRef<HTMLFieldSetElement>(null);
   const dateTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -177,54 +170,11 @@ export default function Wizard() {
       requestedStep < 7
     )
       setStep(resumeDraftStep(shared ?? emptyDraft, requestedStep));
-    if (!shared && !requested) {
-      try {
-        const value =
-          localStorage.getItem(DRAFT_KEY) ??
-          localStorage.getItem(LEGACY_DRAFT_KEY);
-        if (value) {
-          const draft = JSON.parse(value);
-          const parsed = draftSchema.safeParse(draft.trip);
-          if (
-            (draft.version === 1 || draft.version === 2) &&
-            parsed.success &&
-            hasDraftProgress(parsed.data)
-          ) {
-            const restored = normalizeSavedTrip(parsed.data, catalog);
-            setSaved(restored);
-            const previous = Number.isInteger(draft.step) ? draft.step : 0;
-            resumeStep.current = resumeDraftStep(
-              restored,
-              draft.version === 1 ? ([0, 5, 2, 4, 6][previous] ?? 0) : previous,
-            );
-          }
-        }
-      } catch {
-        setSaveError(true);
-      }
-    }
     setReady(true);
     track("trip_designer_start");
     // Initialize once from the URL; subsequent edits remain local until plan creation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, ready]);
-  useEffect(() => {
-    if (!ready || saved) return;
-    try {
-      if (!hasDraftProgress(trip)) {
-        localStorage.removeItem(DRAFT_KEY);
-        localStorage.removeItem(LEGACY_DRAFT_KEY);
-        return;
-      }
-      localStorage.setItem(
-        DRAFT_KEY,
-        JSON.stringify({ version: 2, trip, step }),
-      );
-      localStorage.removeItem(LEGACY_DRAFT_KEY);
-    } catch {
-      setSaveError(true);
-    }
-  }, [trip, step, ready, saved]);
   useEffect(() => {
     if (ready) {
       heading.current?.focus();
@@ -439,60 +389,7 @@ export default function Wizard() {
         <h1>{m.title}</h1>
         <p>{m.intro}</p>
       </div>
-      {saved && (
-        <div className="td-resume" role="region" aria-label={m.resumeTitle}>
-          <div>
-            <strong>{m.resumeTitle}</strong>
-            <p>{m.resumeBody}</p>
-          </div>
-          <button
-            className="td-primary"
-            onClick={() => {
-              setTrip(saved);
-              setStep(resumeStep.current);
-              setSaved(null);
-              setCalendar(false);
-              setError("");
-              setNotice("");
-              track("resume_used");
-            }}
-          >
-            {m.resume}
-          </button>
-          <button
-            className="td-text-button"
-            onClick={() => {
-              try {
-                localStorage.removeItem(DRAFT_KEY);
-                localStorage.removeItem(LEGACY_DRAFT_KEY);
-                setSaveError(false);
-              } catch {
-                setSaveError(true);
-              }
-              setSaved(null);
-              setTrip(emptyDraft);
-              setStep(0);
-              setCalendar(false);
-              setError("");
-              setNotice("");
-              setDateCheck("idle");
-              setCheckedFor("");
-            }}
-          >
-            {m.startFresh}
-          </button>
-        </div>
-      )}
-      {saveError && (
-        <p role="status" className="td-banner">
-          {m.saveUnavailable}
-        </p>
-      )}
-      <nav
-        className="td-steps td-seven-steps"
-        aria-label={m.name}
-        hidden={!!saved}
-      >
+      <nav className="td-steps td-seven-steps" aria-label={m.name}>
         {f.steps.map((label, i) => (
           <button
             key={label}
@@ -513,7 +410,7 @@ export default function Wizard() {
           </button>
         ))}
       </nav>
-      <div className="td-wizard-grid" hidden={!!saved}>
+      <div className="td-wizard-grid">
         <div className="td-wizard-main">
           <div className="td-progress" aria-hidden="true">
             <span style={{ width: `${((step + 1) / 7) * 100}%` }} />

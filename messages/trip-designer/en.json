@@ -352,12 +352,8 @@
   "edit": "Edit",
   "notSet": "Still to choose",
   "planNote": "A draft today. Personally confirmed by our team before you book.",
-  "resumeTitle": "Resume where you left off?",
-  "resumeBody": "Your saved trip details are on this device.",
-  "resume": "Resume my trip",
   "startFresh": "Start fresh",
   "offline": "You’re offline. You can keep planning; sending needs a connection.",
-  "saveUnavailable": "This browser can’t save your draft. Keep this page open or copy your plan link.",
   "errors": {
     "city": "Choose your departure city.",
     "dates": "Choose arrival and departure dates, at least one night apart (up to 30 nights).",
