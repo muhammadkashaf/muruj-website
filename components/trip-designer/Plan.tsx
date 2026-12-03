@@ -405,11 +405,17 @@ export default function Plan() {
                           </div>
                         ))}
                         {!hotel && i < plan.nights && (
-                          <div className="td-hotel">
+                          <div className="td-hotel-preference">
+                            <span
+                              className="td-hotel-preference-icon"
+                              aria-hidden="true"
+                            >
+                              <BedDouble size={20} />
+                            </span>
                             <p>{m.hotelPending}</p>
                             {hotelOptions.length > 0 && (
                               <button
-                                className="td-text-button"
+                                className="td-hotel-action"
                                 onClick={() =>
                                   setSelection({ day: number, type: "hotel" })
                                 }

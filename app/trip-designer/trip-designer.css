@@ -2048,6 +2048,47 @@
   font-weight: 600;
 }
 .td-root .td-plan .td-hotel-action:hover { border-color: var(--forest); }
+.td-hotel-preference {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-block-start: 20px;
+  padding: 18px;
+  border: 1px solid var(--td-line);
+  border-radius: 13px;
+  background: var(--mist);
+}
+.td-hotel-preference-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--forest);
+}
+.td-root .td-plan .td-hotel-preference p {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.6;
+  color: var(--forest-muted);
+}
+.td-root .td-plan .td-hotel-preference .td-hotel-action {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+.td-root .td-plan .td-hotel-info h4,
+.td-root .td-plan .td-room-badge { overflow-wrap: anywhere; }
+.td-root .td-plan .td-hotel-action svg { flex-shrink: 0; }
+@media (max-width: 600px) {
+  .td-hotel-preference { display: grid; grid-template-columns: 40px minmax(0, 1fr); padding: 14px; gap: 12px; }
+  .td-root .td-plan .td-hotel-preference .td-hotel-action { grid-column: 1 / -1; width: 100%; }
+}
 .td-transfer-options {
   padding: 20px;
   margin-block-end: 16px;
